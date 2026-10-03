@@ -30,7 +30,6 @@ DEAUTH_THRESHOLD = 30
 
 class Detector:
     """Base class. Subclass and register in DETECTORS to add a rule."""
-
     def process_batch(self, sensor_id: str, frames: list[WiFiFrame]) -> list[DetectionEvent]:
         raise NotImplementedError
 
