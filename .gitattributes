@@ -1,3 +1,4 @@
 # Shell scripts are checked out with LF. infra/mosquitto/auth-entrypoint.sh is
 # bind-mounted into an Alpine container, where a CRLF shebang fails at boot.
 *.sh text eol=lf
+infra/mosquitto/* text eol=lf
