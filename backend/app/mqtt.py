@@ -93,7 +93,12 @@ def _expire_sensors(cutoff: datetime) -> None:
 async def mqtt_ingest_loop() -> None:
     while True:
         try:
-            async with aiomqtt.Client(settings.mqtt_host, settings.mqtt_port) as client:
+            async with aiomqtt.Client(
+                settings.mqtt_host,
+                settings.mqtt_port,
+                username=settings.mqtt_username or None,
+                password=settings.mqtt_password or None,
+            ) as client:
                 log.info("mqtt connected: %s:%s", settings.mqtt_host, settings.mqtt_port)
                 await client.subscribe(settings.mqtt_topic_frames)
                 async for message in client.messages:
@@ -120,7 +125,20 @@ async def _handle_event_message(payload: bytes) -> None:
 async def events_ingest_loop() -> None:
     while True:
         try:
-            async with aiomqtt.Client(settings.mqtt_host, settings.mqtt_port) as client:
+            # PRO-17: a persistent session is what makes queued QoS 1 delivery
+            # real. With the paho default (clean_session=True) the broker drops
+            # this session -- and every event queued for it -- the moment the
+            # connection closes, so Mosquitto's own `persistence true` would buy
+            # nothing across a backend restart. The identifier must stay fixed
+            # for the same reason; two backends sharing it would kick each other.
+            async with aiomqtt.Client(
+                settings.mqtt_host,
+                settings.mqtt_port,
+                username=settings.mqtt_username or None,
+                password=settings.mqtt_password or None,
+                identifier="prodos-backend-events",
+                clean_session=False,
+            ) as client:
                 log.info("events subscribed: %s", settings.mqtt_topic_events)
                 # QoS 1 on events, deliberately asymmetric with the frame
                 # subscription above. Frames stay QoS 0: ~200 frames/sec per sensor
@@ -128,10 +146,8 @@ async def events_ingest_loop() -> None:
                 # would make the broker queue on a slow consumer. A lost DetectionEvent
                 # is a silently dropped security alert, so it is worth the retry.
                 #
-                # NOTE this is the subscriber's half only. MQTT delivers at
-                # min(publish QoS, granted QoS) and a subscribe can lower delivery but
-                # never raise it, so this stays inert until detection/main.py also
-                # publishes at QoS 1 -- that file belongs to Zaki and Omar (PRO-16).
+                # Both halves ask for 1 now (PRO-16): detection/main.py publishes at
+                # qos=1, so delivery is min(publish, granted) = 1 rather than 0.
                 await client.subscribe(settings.mqtt_topic_events, qos=1)
                 async for message in client.messages:
                     await _handle_event_message(message.payload)

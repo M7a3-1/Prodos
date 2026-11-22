@@ -36,7 +36,9 @@ python scripts\fake_sensor.py --deauth
 The demo detector fires once, a second or two after the flood starts. `fake_sensor --evil-twin`
 currently produces nothing — no evil-twin rule exists yet.
 
-Env overrides: `MQTT_HOST`, `MQTT_PORT`, `TOPIC_FRAMES`, `TOPIC_EVENTS`.
+Env overrides: `MQTT_HOST`, `MQTT_PORT`, `TOPIC_FRAMES`, `TOPIC_EVENTS`, and
+`MQTT_USERNAME` / `MQTT_PASSWORD` (both blank by default, i.e. anonymous, which is
+what local runs and the demo harness use).
 
 ## The contract
 

@@ -21,32 +21,41 @@ On a clean machine, from the repo root:
 
 ```bash
 cp .env.example .env
-# set POSTGRES_PASSWORD (required) and LLM_API_KEY if you want live LLM text
+# set POSTGRES_PASSWORD and the three MQTT_*_PASSWORD values (all required),
+# plus LLM_API_KEY if you want live LLM text
 docker compose -f docker-compose.prod.yml --env-file .env up -d
 ```
 
 Then verify, in this order — each step is a real dependency of the next:
 
 ```bash
-docker compose -f docker-compose.prod.yml ps               # all three "healthy"
+docker compose -f docker-compose.prod.yml ps               # db, mosquitto, detection, backend
 curl -fsS http://localhost:8000/health                    # {"status":"ok"}
 docker compose -f docker-compose.prod.yml exec db \
   psql -U prodos -d prodos -c '\dt'                        # frames/events/alerts/...
 ```
 
-`POSTGRES_PASSWORD` is required by the compose file itself
-(`${POSTGRES_PASSWORD:?...}`), so a missing one aborts `up` with a clear message
-rather than deploying the dev `prodos:prodos` credential.
+`POSTGRES_PASSWORD` and the three `MQTT_*_PASSWORD` values are required by the compose file itself
+(`${VAR:?...}`), so a missing one aborts `up` with a clear message rather than deploying the dev
+`prodos:prodos` credential or an empty broker password. The broker hashes those passwords into
+`/mosquitto/data/passwd` on every start; `docs/plans/pilot.md` covers the mechanism, the topic ACLs
+and the three acceptance checks.
 
 ### Point sensors at the host
 
-Sensors and the detection engine publish to `MQTT_HOST`. Find the host's LAN
-address (`ip addr` on Linux, `ipconfig` on Windows) and configure:
+The broker refuses anonymous clients, so every publisher needs its role credential. The ESP32
+firmware has nowhere to store one yet (FW-1), which is why the simulator stands in until it does:
 
 ```bash
+# detection and backend read their credentials from .env inside compose
+set -a; . ./.env; set +a
+
 # ESP32 firmware: broker host/port = the pilot host's LAN address, port 1883
-python scripts/fake_sensor.py --host <PILOT_HOST_LAN_IP>          # benign beacons
-python scripts/fake_sensor.py --host <PILOT_HOST_LAN_IP> --deauth # attack sim
+# (no credential support yet -- see Known gaps)
+python scripts/fake_sensor.py --host <PILOT_HOST_LAN_IP> \
+  --username sensor --password "$MQTT_SENSOR_PASSWORD"              # benign beacons
+python scripts/fake_sensor.py --host <PILOT_HOST_LAN_IP> --deauth \
+  --username sensor --password "$MQTT_SENSOR_PASSWORD"              # attack sim
 ```
 
 Then confirm frames are arriving at all:
@@ -56,8 +65,8 @@ curl -fsS "http://localhost:8000/frames/recent?limit=5"
 ```
 
 Empty means the sensor is not reaching the broker. Check in this order:
-`docker compose ... logs mosquitto` (is it accepting the connection?), then the
-sensor's own serial/log output for its configured host.
+`docker compose ... logs mosquitto` (did it accept the connection? is the username in
+`infra/mosquitto/acl`?), then the sensor's own serial/log output for its configured host.
 
 Only MQTT (1883) and the backend (8000) are published to the LAN. Postgres is
 deliberately not — reach it with `docker compose ... exec db psql`.
@@ -73,18 +82,21 @@ card fills; the frame table is by far the largest.
 
 ### Known gaps before a real pilot
 
-- **The detection engine is not in the compose file.** `detection/` is owned by
-  Zaki and Omar and has no Dockerfile yet, so it runs as a separate process
-  against `MQTT_HOST=<pilot host>`. Until it ships an image, a pilot host runs
-  four processes, not three, and compose is not the whole system. Adding it is a
-  few lines once a Dockerfile exists.
-- **QoS 1 is implemented end-to-end (PRO-16 closed).** The backend subscribes
-  `prodos/events` at QoS 1 and `detection/main.py` publishes at QoS 1. QoS 1
-  redelivery survives a broker restart because Mosquitto persists sessions.
-- **Mosquitto allows anonymous connections.** The ESP32 firmware has nowhere to
-  store a credential, so the broker trusts the local network. Do not expose the
-  pilot host to the internet. See the comment in `mosquitto.prod.conf`.
-- **No authentication or TLS on the API.** Port 8000 is plain HTTP.
+- **The detection engine is in the compose file now, but it is a single shared account.** It
+  subscribes frames and publishes `prodos/events` under the `detection` role
+  (`docker-compose.prod.yml`, `infra/mosquitto/acl`).
+- **Broker authentication is on, per-sensor identity is not.** `allow_anonymous false`, one password
+  per role from `.env`, topic ACLs in `infra/mosquitto/acl`, password file rebuilt at every broker
+  start (`infra/mosquitto/auth-entrypoint.sh`). The ESP32 firmware still cannot hold a credential,
+  so the sensors share the `sensor` account and can impersonate each other. **No TLS:** the
+  passwords cross the LAN in clear text, so do not expose port 1883 to the internet.
+- **QoS 1 is implemented end-to-end (PRO-16 closed).** The backend subscribes `prodos/events` at
+  QoS 1 with a persistent session (`clean_session=False`, fixed client id), and
+  `detection/main.py` publishes at QoS 1. An event queued while the backend is down survives a
+  broker restart and is delivered on reconnect — acceptance (c) in `docs/plans/pilot.md`, which is
+  still pending a Docker host.
+- **No authentication or TLS on the API.** Port 8000 is plain HTTP; owner endpoints use
+  `X-Admin-Key` (F-19).
 - **No automated backup.** `pgdata` is a named volume and nothing snapshots it.
   Alerts and the `explanation_logs` fine-tuning dataset are the irreplaceable
   part; a nightly `pg_dump` is the obvious next step.

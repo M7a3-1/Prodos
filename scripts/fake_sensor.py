@@ -97,12 +97,16 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=1883)
     parser.add_argument("--evil-twin", action="store_true", help="clone the AP after 15s")
     parser.add_argument("--deauth", action="store_true", help="60 deauth/s after 10s")
+    parser.add_argument("--username", help="MQTT username; omit for an anonymous broker")
+    parser.add_argument("--password", help="MQTT password; only used with --username")
     args = parser.parse_args()
 
     sensor = FakeSensor(args.sensor)
     sensor.evil_twin = args.evil_twin
 
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=str(uuid.uuid4()))
+    if args.username:
+        client.username_pw_set(args.username, args.password)
     client.connect(args.host, args.port, keepalive=60)
     client.loop_start()
     topic = f"prodos/sensors/{args.sensor}/frames"

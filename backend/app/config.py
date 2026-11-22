@@ -7,6 +7,11 @@ class Settings(BaseSettings):
     mqtt_port: int = 1883
     mqtt_topic_frames: str = "prodos/sensors/+/frames"
     mqtt_topic_events: str = "prodos/events"
+    # PRO-17. Both unset (or blank, which is what an empty .env line gives) means
+    # anonymous: local dev and scripts/run_demo.py reach their own broker that
+    # way. docker-compose.prod.yml passes a real backend credential.
+    mqtt_username: str | None = None
+    mqtt_password: str | None = None
     retention_days: int = 7
 
     # F-19. Optional gate on owner-side /sites endpoints: unset = open (LAN

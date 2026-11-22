@@ -1,7 +1,8 @@
 # Pilot deployment: everything on one host (Raspberry Pi 4 or a cloud VM).
 #
-#   cp .env.example .env      # then set POSTGRES_PASSWORD and, if you use an
-#                             # LLM, LLM_API_KEY. The .env is gitignored.
+#   cp .env.example .env      # then set POSTGRES_PASSWORD and the three
+#                             # MQTT_*_PASSWORD values, plus LLM_API_KEY if you
+#                             # use an LLM. The .env is gitignored.
 #   docker compose -f docker-compose.prod.yml --env-file .env up -d
 #
 # Differences from docker-compose.yml, and why each one exists:
@@ -13,6 +14,8 @@
 #     loudly instead of silently deploying the dev `prodos:prodos` credential.
 #   * Mosquitto persists. PRO-16 moves prodos/events to QoS 1, and QoS 1
 #     redelivery only survives a restart if sessions do.
+#   * Broker auth is on (PRO-17): anonymous clients are refused and each role
+#     has a password from .env and a topic ACL in infra/mosquitto/acl.
 #   * `unless-stopped` everywhere: a Pi that browns out should come back on its
 #     own when power returns.
 
@@ -36,10 +39,24 @@ services:
   mosquitto:
     image: eclipse-mosquitto:2
     restart: unless-stopped
+    # PRO-17: hash the .env passwords into /mosquitto/data/passwd before the
+    # broker starts, then exec the image's own entrypoint. A bind-mounted script
+    # rather than an inline `command:` so the mechanism is reviewable and
+    # testable; the broker config itself stays read-only.
+    entrypoint: ["/bin/sh", "/mosquitto/auth-entrypoint.sh"]
+    environment:
+      MQTT_SENSOR_USERNAME: ${MQTT_SENSOR_USERNAME:-sensor}
+      MQTT_SENSOR_PASSWORD: ${MQTT_SENSOR_PASSWORD:?MQTT_SENSOR_PASSWORD must be set in .env}
+      MQTT_DETECTION_USERNAME: ${MQTT_DETECTION_USERNAME:-detection}
+      MQTT_DETECTION_PASSWORD: ${MQTT_DETECTION_PASSWORD:?MQTT_DETECTION_PASSWORD must be set in .env}
+      MQTT_BACKEND_USERNAME: ${MQTT_BACKEND_USERNAME:-backend}
+      MQTT_BACKEND_PASSWORD: ${MQTT_BACKEND_PASSWORD:?MQTT_BACKEND_PASSWORD must be set in .env}
     ports:
       - "${MQTT_PORT:-1883}:1883"
     volumes:
       - ./infra/mosquitto/mosquitto.prod.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infra/mosquitto/acl:/mosquitto/acl:ro
+      - ./infra/mosquitto/auth-entrypoint.sh:/mosquitto/auth-entrypoint.sh:ro
       - mosquitto_data:/mosquitto/data
       - mosquitto_log:/mosquitto/log
     healthcheck:
@@ -50,6 +67,20 @@ services:
       timeout: 5s
       retries: 10
       start_period: 15s
+
+  detection:
+    # PRO-17 folded PRO-27's missing service in: detection dials `localhost`
+    # otherwise, which inside a container is itself, not the broker.
+    build: ./detection
+    restart: unless-stopped
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      MQTT_USERNAME: ${MQTT_DETECTION_USERNAME:-detection}
+      MQTT_PASSWORD: ${MQTT_DETECTION_PASSWORD:?MQTT_DETECTION_PASSWORD must be set in .env}
+    depends_on:
+      mosquitto:
+        condition: service_healthy
 
   backend:
     build: ./backend
@@ -65,6 +96,10 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-prodos}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-prodos}
       MQTT_HOST: mosquitto
       MQTT_PORT: 1883
+      # PRO-17. Backend reads MQTT_USERNAME/MQTT_PASSWORD; the *_BACKEND_* names
+      # exist so one .env can serve host-local runs without a credential.
+      MQTT_USERNAME: ${MQTT_BACKEND_USERNAME:-backend}
+      MQTT_PASSWORD: ${MQTT_BACKEND_PASSWORD:?MQTT_BACKEND_PASSWORD must be set in .env}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:

@@ -1,0 +1,23 @@
+# Topic ACLs for the pilot broker (../mosquitto.prod.conf).
+#
+# One shared account per role. Usernames here are the defaults in
+# docker-compose.prod.yml: if you change MQTT_*_USERNAME in .env, change it here
+# too or that client authenticates and then has every topic denied.
+#
+# Mosquitto grants a subscription only when the requested filter is covered by
+# an allowed filter, so `topic read prodos/sensors/+/frames` is what authorises
+# a wildcard subscribe on that pattern.
+
+# Sensors: publish frame batches, read nothing.
+user sensor
+topic write prodos/sensors/+/frames
+
+# Detection: read frames, publish events at QoS 1.
+user detection
+topic read prodos/sensors/+/frames
+topic write prodos/events
+
+# Backend: read the two feeds it consumes. It never publishes to the broker.
+user backend
+topic read prodos/sensors/+/frames
+topic read prodos/events

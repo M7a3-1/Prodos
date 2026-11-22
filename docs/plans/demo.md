@@ -92,6 +92,10 @@ site created *after* startup has no snapshot until the next sweep, and the Score
 snapshot yet" for the whole demo. So the harness seeds, waits for frames, and restarts the backend
 once. That is the only reason the demo boots the backend twice.
 
+A `--keep` run is not a fresh one: the previous database keeps its frames and alerts, so the next
+snapshot reflects a retained window rather than an empty one. The harness's seed requests answer
+`409` and it continues from there — idempotence, not a failure.
+
 A fresh database scores **~70 "fair"**, and that is the feature working:
 
 | Component | Fresh-demo value | Why |
@@ -118,6 +122,10 @@ for the next run. The broker thread dies with the process.
 
 The database is left on disk at `backend/_demo.db` (git-ignored). The next run wipes it unless you
 pass `--keep`.
+
+With `--keep` the seed requests answer `409` (the site and sensor already exist) and the retained
+alerts still count against alert response, so the score comes out lower than a fresh run's — the
+observed rerun scored 39 against 70, because the previous deauth alert was never acknowledged.
 
 ## Attack scenarios and what detection actually sees
 
@@ -172,6 +180,12 @@ and rerun. The alert still arrives with template wording, `[backend]` shows
 `explanation provider failed (...); falling back to template` with a traceback, and the
 `explanation_logs` row for that alert says `provider_used = 'template'`. An unreachable model costs
 tone, not the alert.
+
+Local LLM mode (observed, `qwen3.5:4b` via Ollama on `:11434`): `LLM_API_BASE=http://127.0.0.1:11434/v1`,
+`LLM_API_KEY=local` (non-empty dummy, ignored by Ollama), `LLM_MODEL=qwen3.5:4b`, `LLM_TIMEOUT=60` —
+CPU inference took ~41 s against the 5 s default, so the timeout is required. Green signature:
+`explanation_logs` row with `provider_used='llm'` and the model's own JSON; with Ollama absent the
+run falls back to template.
 
 Unset the three variables when finished. They persist for the PowerShell session.
 

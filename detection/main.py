@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 import sys
 
 import aiomqtt
@@ -8,10 +9,15 @@ from pydantic import ValidationError
 from detectors.deauth import DeauthDetector
 from schemas import FrameBatch
 
-BROKER_HOST = "localhost"
-BROKER_PORT = 1883
-TOPIC_FRAMES = "prodos/sensors/+/frames"
-TOPIC_EVENTS = "prodos/events"
+BROKER_HOST = os.getenv("MQTT_HOST", "localhost")
+BROKER_PORT = int(os.getenv("MQTT_PORT", "1883"))
+TOPIC_FRAMES = os.getenv("TOPIC_FRAMES", "prodos/sensors/+/frames")
+TOPIC_EVENTS = os.getenv("TOPIC_EVENTS", "prodos/events")
+# PRO-17: unset or blank means anonymous, which keeps local runs and
+# scripts/run_demo.py working against their own broker. The pilot compose sets
+# both to the detection role's credential.
+MQTT_USERNAME = os.getenv("MQTT_USERNAME") or None
+MQTT_PASSWORD = os.getenv("MQTT_PASSWORD") or None
 
 log = logging.getLogger("detection")
 
@@ -20,7 +26,9 @@ DETECTORS = [DeauthDetector()]
 
 async def run() -> None:
     """Connect to the broker, read frame batches, publish events."""
-    async with aiomqtt.Client(BROKER_HOST, BROKER_PORT) as client:
+    async with aiomqtt.Client(
+        BROKER_HOST, BROKER_PORT, username=MQTT_USERNAME, password=MQTT_PASSWORD
+    ) as client:
         await client.subscribe(TOPIC_FRAMES)
         log.info("Connected. Listening on %s", TOPIC_FRAMES)
 

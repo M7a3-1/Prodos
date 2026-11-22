@@ -305,6 +305,11 @@ async def main(args) -> int:
         MQTT_PORT="1883",
         PORT="8000",
         ADMIN_API_KEY="",
+        # PRO-17: the harness broker is anonymous. Blank these so a pilot
+        # credential exported in the developer's shell cannot make the demo's
+        # own services fail to connect.
+        MQTT_USERNAME="",
+        MQTT_PASSWORD="",
         PYTHONUNBUFFERED="1",
     )
 

@@ -158,7 +158,10 @@ async def main() -> int:
             return 1
 
     env = dict(os.environ, DATABASE_URL=db_url,
-               MQTT_HOST="127.0.0.1", MQTT_PORT="1883", PORT="8123")
+               MQTT_HOST="127.0.0.1", MQTT_PORT="1883", PORT="8123",
+               # PRO-17: amqtt here is anonymous; a pilot credential exported in
+               # the developer's shell must not leak into this run.
+               MQTT_USERNAME="", MQTT_PASSWORD="")
 
     log_path = os.path.join(REPO, "_smoke_server.log")
     with open(log_path, "w+", encoding="utf-8") as logf:

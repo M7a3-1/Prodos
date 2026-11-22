@@ -599,9 +599,9 @@ drops queued QoS 0 messages (`queue_qos0_messages false`), since a queued beacon
 is not evidence of anything.
 
 The dev and pilot broker configs are separate files on purpose. `allow_anonymous true` has to stay
-for local work because the ESP32 firmware has nowhere to store a credential, but that should not be
-inherited silently by a long-running deployment — the pilot file states it as a tradeoff and says
-not to expose the host to the internet.
+for local work because the ESP32 firmware has nowhere to store a credential. The pilot file no
+longer inherits it — PRO-17 turned broker auth on (below) — and it still says not to expose the host
+to the internet.
 
 **Verified as far as this machine allows, and no further — Docker is not installed on the dev
 host, so the `up -d` acceptance itself has NOT been executed.** What was run:
@@ -621,15 +621,30 @@ Not verified, and needs a host with Docker before the pilot: that the images bui
 `/dev/tcp` connect, since the slim image ships no `curl`), and that the whole stack survives a
 reboot.
 
-### Known gaps a pilot must close (F-7 did not, and could not, close these)
+### Known gaps a pilot must close
 
-- **The detection engine is not in the compose file.** `detection/` has no Dockerfile and is owned
-  by Zaki and Omar, so it runs as a separate process against `MQTT_HOST`. A pilot host is four
-  processes, not three. Adding it is a few lines once an image exists.
-- **QoS 1 is implemented end-to-end** on `prodos/events` (PRO-16 closed).
-- **No auth or TLS on the API or broker.** Not viable beyond a trusted LAN.
+- **The detection engine is in the compose file now (PRO-17), with one shared `detection` account.**
+  Before that it had no image and could only run on the host, because inside a container its
+  hardcoded `localhost` is itself.
+- **QoS 1 is implemented end-to-end** on `prodos/events` (PRO-16 closed), and the backend's event
+  subscriber uses a persistent session with a fixed client id, so an event queued while it is down
+  survives a broker restart.
+- **Broker auth is on; per-sensor identity and TLS are not.** A shared `sensor` credential lets one
+  sensor impersonate another, and the API has `X-Admin-Key` but no TLS either. Not viable beyond a
+  trusted LAN.
 - **No backup.** `pgdata` is a plain named volume. `alerts` and `explanation_logs` are the
   irreplaceable part; a nightly `pg_dump` is the obvious next step.
+
+**PRO-17 closed the auth half.** `allow_anonymous false`, `password_file /mosquitto/data/passwd`,
+`acl_file /mosquitto/acl`. The password file is generated at container start from
+`MQTT_{SENSOR,DETECTION,BACKEND}_PASSWORD` by `infra/mosquitto/auth-entrypoint.sh` — the config
+mount is read-only and a committed hash is a secret. The `MQTT_*_USERNAME` defaults match
+`infra/mosquitto/acl`; changing one without the other authenticates and then denies every topic.
+Backend and detection gained `MQTT_USERNAME`/`MQTT_PASSWORD` (blank means anonymous, so local dev
+and `scripts/run_demo.py` are unchanged), and `scripts/fake_sensor.py` gained
+`--username`/`--password`. `docs/plans/pilot.md` carries the mechanism and the three acceptance
+checks: anonymous refused, credentialed end to end, and a QoS 1 event delivered after a broker
+restart while the subscriber was offline. Not yet executed — needs a Docker host.
 
 ### F-8 · API polish for Arsany — Priority: MEDIUM — **DONE**
 
@@ -784,11 +799,11 @@ Spec: `docs/plans/trust.md`.
 
 Spec: `docs/plans/shieldscore.md` §3 (alert response); closes the approximation filed in F-20.
 
-### F-23 · Frontend live ops dashboard (integration phase 1) — DONE (receipt: new `frontend/src/api.ts` centralizes API/WS base constants, typed GET/PATCH helpers and UTC->local formatting; alerts feed REST `/alerts?limit=50` + `/ws/alerts` prepend/dedupe/sort/cap 50 with backoff reconnect; acknowledge advances new->acknowledged->resolved via PATCH and never offers a transition the API rejects; sensors panel with status dot and local `last_seen_at`; `/ws/frames` drives a counter/pulse instead of a per-frame table; no new dependencies, single page, no router, `backend/` untouched); `npm run lint` and `npm run build` not run by the agent `[static]` — integrator verifies.
+### F-23 · Frontend live ops dashboard (integration phase 1) — DONE (receipt: new `frontend/src/api.ts` centralizes API/WS base constants, typed GET/PATCH helpers and UTC->local formatting; alerts feed REST `/alerts?limit=50` + `/ws/alerts` prepend/dedupe/sort/cap 50 with backoff reconnect; acknowledge advances new->acknowledged->resolved via PATCH and never offers a transition the API rejects; sensors panel with status dot and local `last_seen_at`; `/ws/frames` drives a counter/pulse instead of a per-frame table; no new dependencies, single page, no router, `backend/` untouched); `npm run lint` and `npm run build` observed green.
 
 ### F-24 · Owner tools on the dashboard (integration phase 2) — DONE (receipt: six view components without a router — dashboard/sites/checklist/score/trust/settings as one view union in `App.tsx`, one file per view under `frontend/src/views/`; sites CRUD with null-clears-optional PATCH semantics and normalized MAC display; sensor assign/unassign driven by `SensorOut.site_id`; checklist rendered from one constants file mirroring `scoring/config.py` with 422 unknown/valid key rendering; score snapshot, per-component meters, flags and history sparkline; trust enroll/rotate/revoke with token, public URL and QR; admin key in `sessionStorage` sent as `X-Admin-Key` with a 401 "admin key rejected" surface; en/ar scaffold flipping `dir`, Arabic strings pending from Mohamed Ahmed; CONTRACT CHANGE, additive x3: `SensorOut.site_id`, `SiteOut.trust_token`, `GET /sites/{id}/checklist`; backend 175 tests, lint and build observed, smoke green; `detection/schemas.py` mirror is one field behind — Zaki/Omar sync it)
 
-### F-25 · One-command demo harness, runbook, API docs — DONE `[static]` (receipt: `scripts/run_demo.py` starts amqtt in this process, the backend on :8000, detection, the fake sensor and Vite on :5173; per-component logs are prefixed interleaved console lines, no log files; one Ctrl+C reaps every child with `taskkill /PID /T /F`; seeds site `demo-cafe`, `sensor-01` + assignment, all-eight checklist and a trust token over REST, then restarts the backend once so `score_loop` writes a snapshot; `--scenario deauth|evil-twin|both|idle`, `--keep`, `--no-frontend`; `docs/plans/demo.md` runbook with ports, watch order, teardown, the live-key `explanation_logs.provider_used='llm'` check and the closed-port fallback; `docs/API.md` gains sites/assignment/checklist/score/trust, the admin gate and the F-24 contract changes; `backend/` untouched, suite stays 175; `[static]` until the integrator runs the demo and pastes the result)
+### F-25 · One-command demo harness, runbook, API docs — DONE `[static]` (receipt: `scripts/run_demo.py` starts amqtt in this process, the backend on :8000, detection, the fake sensor and Vite on :5173; per-component logs are prefixed interleaved console lines, no log files; one Ctrl+C reaps every child with `taskkill /PID /T /F`; seeds site `demo-cafe`, `sensor-01` + assignment, all-eight checklist and a trust token over REST, then restarts the backend once so `score_loop` writes a snapshot; `--scenario deauth|evil-twin|both|idle`, `--keep`, `--no-frontend`; `docs/plans/demo.md` runbook with ports, watch order, teardown, the live-key `explanation_logs.provider_used='llm'` check and the closed-port fallback; `docs/API.md` gains sites/assignment/checklist/score/trust, the admin gate and the F-24 contract changes; `backend/` untouched, suite stays 175)
 
 ### F-10 · v2 roadmap — the "10/10" plan (do NOT start until M0–M4 are complete)
 
