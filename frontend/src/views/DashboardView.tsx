@@ -10,6 +10,7 @@ import {
   type HealthResponse,
   type SensorOut,
 } from "../api";
+import { t, type Lang } from "../i18n";
 
 type BackendStatus = "checking" | "online" | "offline";
 
@@ -39,7 +40,7 @@ function mergeAlerts(current: AlertOut[] | null, incoming: AlertOut[]): AlertOut
     .slice(0, 50);
 }
 
-export default function DashboardView() {
+export default function DashboardView({ lang }: { lang: Lang }) {
   const [backendStatus, setBackendStatus] =
     useState<BackendStatus>("checking");
   const [stats, setStats] = useState<AlertStats | null>(null);
@@ -76,24 +77,25 @@ export default function DashboardView() {
         setBackendStatus("online");
       } else {
         setBackendStatus("offline");
-        failures.push("backend health");
+        failures.push(t(lang, "dashboard.fail.health"));
       }
 
       if (statsResult.ok) {
         setStats(statsResult.value);
       } else {
-        failures.push("alert statistics");
+        failures.push(t(lang, "dashboard.fail.stats"));
       }
 
       if (sensorsResult.ok) {
         setSensors(sensorsResult.value);
       } else {
-        failures.push("sensors");
+        failures.push(t(lang, "dashboard.fail.sensors"));
       }
 
+      const separator = lang === "ar" ? "، " : ", ";
       setCoreError(
         failures.length > 0
-          ? `Some data could not be loaded: ${failures.join(", ")}.`
+          ? `${t(lang, "dashboard.partialLoad")} ${failures.join(separator)}.`
           : null,
       );
       setLastChecked(new Date().toLocaleTimeString());
@@ -108,7 +110,7 @@ export default function DashboardView() {
       cancelled = true;
       window.clearInterval(intervalId);
     };
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     let cancelled = false;
@@ -247,10 +249,10 @@ export default function DashboardView() {
 
   const backendLabel =
     backendStatus === "checking"
-      ? "Checking"
+      ? t(lang, "dashboard.status.checking")
       : backendStatus === "online"
-        ? "Online"
-        : "Offline";
+        ? t(lang, "dashboard.status.online")
+        : t(lang, "dashboard.status.offline");
 
   const onlineSensors =
     sensors === null
@@ -261,36 +263,36 @@ export default function DashboardView() {
     <>
       {coreError && (
         <div className="error-banner" role="alert">
-          {coreError} Automatic refresh runs every 15 seconds.
+          {coreError} {t(lang, "dashboard.refreshNote")}
         </div>
       )}
 
       <div className="state-message">
         {lastChecked
-          ? `Last checked: ${lastChecked}`
-          : "Connecting to the backend…"}
+          ? `${t(lang, "dashboard.lastChecked")} ${lastChecked}`
+          : t(lang, "dashboard.connecting")}
       </div>
 
       <div className="stat-grid">
         <div className="card">
-          <h3>Total Alerts (24h)</h3>
+          <h3>{t(lang, "dashboard.stat.totalAlerts")}</h3>
           <div className="value">{stats ? stats.total : "—"}</div>
         </div>
 
         <div className="card">
-          <h3>High Severity (24h)</h3>
+          <h3>{t(lang, "dashboard.stat.highSeverity")}</h3>
           <div className="value danger">
             {stats ? stats.by_severity.high : "—"}
           </div>
         </div>
 
         <div className="card">
-          <h3>Connected Sensors</h3>
+          <h3>{t(lang, "dashboard.stat.connectedSensors")}</h3>
           <div className="value ok">{onlineSensors}</div>
         </div>
 
         <div className="card">
-          <h3>Backend API</h3>
+          <h3>{t(lang, "dashboard.stat.backendApi")}</h3>
           <div
             className={`value ${
               backendStatus === "online"
@@ -306,7 +308,9 @@ export default function DashboardView() {
       </div>
 
       <div className="section-heading">
-        <div className="section-title">Recent Security Alerts</div>
+        <div className="section-title">
+          {t(lang, "dashboard.alerts.title")}
+        </div>
         {alertsError && (
           <button
             className="retry-button"
@@ -317,29 +321,33 @@ export default function DashboardView() {
             }}
             disabled={alertsLoading}
           >
-            Retry
+            {t(lang, "common.retry")}
           </button>
         )}
       </div>
 
       {alertsError && (
         <div className="error-banner" role="alert">
-          Could not load /alerts: {alertsError}
+          {t(lang, "dashboard.alerts.loadFailed")} {alertsError}
         </div>
       )}
 
       {actionError && (
         <div className="error-banner" role="alert">
-          Could not update alert: {actionError}
+          {t(lang, "dashboard.alerts.updateFailed")} {actionError}
         </div>
       )}
 
       <div className="card">
-        {alertsLoading && <div className="state-message">Loading alerts…</div>}
+        {alertsLoading && (
+          <div className="state-message">
+            {t(lang, "dashboard.alerts.loading")}
+          </div>
+        )}
 
         {!alertsLoading && !alertsError && alerts?.length === 0 && (
           <div className="state-message">
-            No alerts have been returned by the backend.
+            {t(lang, "dashboard.alerts.empty")}
           </div>
         )}
 
@@ -357,7 +365,7 @@ export default function DashboardView() {
             <div className="alert-meta">{formatLocal(alert.created_at)}</div>
             <div className="alert-meta">{alert.explanation}</div>
             <div className="alert-action">
-              <strong>Suggested action:</strong>{" "}
+              <strong>{t(lang, "dashboard.alerts.suggestedAction")}</strong>{" "}
               {alert.recommended_action}
             </div>
             {alert.status !== "resolved" && (
@@ -367,24 +375,24 @@ export default function DashboardView() {
                 disabled={pendingAlertId === alert.alert_id}
               >
                 {pendingAlertId === alert.alert_id
-                  ? "Saving…"
+                  ? t(lang, "dashboard.alerts.saving")
                   : alert.status === "new"
-                    ? "Acknowledge"
-                    : "Mark resolved"}
+                    ? t(lang, "dashboard.alerts.acknowledge")
+                    : t(lang, "dashboard.alerts.resolve")}
               </button>
             )}
           </div>
         ))}
       </div>
 
-      <div className="section-title">Sensors</div>
+      <div className="section-title">{t(lang, "sensors.title")}</div>
       <div className="card">
         {sensors === null && (
-          <div className="state-message">Loading sensors…</div>
+          <div className="state-message">{t(lang, "sensors.loading")}</div>
         )}
 
         {sensors?.length === 0 && (
-          <div className="state-message">No sensors registered.</div>
+          <div className="state-message">{t(lang, "sensors.empty")}</div>
         )}
 
         {sensors?.map((sensor) => (
@@ -397,21 +405,22 @@ export default function DashboardView() {
               {sensor.name ?? sensor.sensor_id}
             </span>
             <span className="sensor-meta">
-              {sensor.location ?? "No location"} · {sensor.sensor_id}
+              {sensor.location ?? t(lang, "sensors.noLocation")} ·{" "}
+              {sensor.sensor_id}
             </span>
             <span className={`sensor-status status-${sensor.status}`}>
               {sensor.status}
             </span>
             <span className="sensor-meta">
               {sensor.last_seen_at
-                ? `Last seen ${formatLocal(sensor.last_seen_at)}`
-                : "Never seen"}
+                ? `${t(lang, "sensors.lastSeen")} ${formatLocal(sensor.last_seen_at)}`
+                : t(lang, "sensors.neverSeen")}
             </span>
           </div>
         ))}
       </div>
 
-      <div className="section-title">Live Frame Activity</div>
+      <div className="section-title">{t(lang, "frames.title")}</div>
       <div className="card frame-pulse">
         <span
           className={`pulse-dot ${framesConnected ? "is-live" : "is-down"}`}
@@ -420,12 +429,15 @@ export default function DashboardView() {
         <div>
           <div className="value">{frameCount}</div>
           <div className="alert-meta">
-            frames received · {framesConnected ? "stream connected" : "reconnecting"}
+            {t(lang, "frames.received")} ·{" "}
+            {framesConnected
+              ? t(lang, "frames.connected")
+              : t(lang, "frames.reconnecting")}
           </div>
           <div className="alert-meta">
             {lastFrameAt
-              ? `Last frame: ${lastFrameAt.toLocaleTimeString()}`
-              : "Waiting for the first frame…"}
+              ? `${t(lang, "frames.lastFrame")} ${lastFrameAt.toLocaleTimeString()}`
+              : t(lang, "frames.waiting")}
           </div>
         </div>
       </div>

@@ -65,9 +65,7 @@ export default function TrustView({ lang }: { lang: Lang }) {
 
   const revoke = async () => {
     if (!selected) return;
-    const confirmed = window.confirm(
-      "Revoke the public link? Anyone holding the old QR will get a 404.",
-    );
+    const confirmed = window.confirm(t(lang, "trust.revokeConfirm"));
     if (!confirmed) return;
 
     setBusy(true);
@@ -129,12 +127,12 @@ export default function TrustView({ lang }: { lang: Lang }) {
                 <img
                   className="qr"
                   src={`${publicUrl}/qr.png`}
-                  alt="QR code for the public trust page"
+                  alt={t(lang, "trust.qrAlt")}
                 />
               </>
             ) : (
               <div className="state-message">
-                This site has no public trust link yet.
+                {t(lang, "trust.noLink")}
               </div>
             )}
 

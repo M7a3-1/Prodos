@@ -29,8 +29,9 @@ UNACKED_CAP_AFTER_HOURS = 72
 UNACKED_CAP_RATIO = 0.5
 EXPOSURE_CAP_WEIGHT = 40
 
-# §8 fixed keys. The Arabic wording belongs to Mohamed Ahmed: add an "ar"
-# value beside each "en" one when supplied. Nothing here is stored in the DB.
+# §8 fixed keys. Nothing here is stored in the DB, and no endpoint serves this
+# wording: the dashboard renders its own copy in frontend/src/i18n.ts, where the
+# Arabic lives. Keep the keys and the English in step with it.
 CHECKLIST_QUESTIONS = {
     "router_admin_password_changed": {
         "en": "Router admin password changed from the factory default"

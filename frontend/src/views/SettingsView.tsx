@@ -42,7 +42,7 @@ export default function SettingsView({ lang }: { lang: Lang }) {
         </button>
       </div>
       <p className="inline-note">{t(lang, "settings.keyNote")}</p>
-      {saved && <p className="inline-note">Saved for this tab.</p>}
+      {saved && <p className="inline-note">{t(lang, "settings.saved")}</p>}
     </form>
   );
 }

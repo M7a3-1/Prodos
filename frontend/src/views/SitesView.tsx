@@ -95,41 +95,43 @@ function TextField({
 function SiteFields({
   draft,
   onChange,
+  lang,
 }: {
   draft: Draft;
   onChange: (draft: Draft) => void;
+  lang: Lang;
 }) {
   const set = (key: keyof Draft) => (value: string) =>
     onChange({ ...draft, [key]: value } as Draft);
 
   return (
     <div className="form-grid">
-      <TextField label="Business name" value={draft.business_name} onChange={set("business_name")} />
-      <TextField label="Business type" value={draft.business_type} onChange={set("business_type")} />
+      <TextField label={t(lang, "sites.field.businessName")} value={draft.business_name} onChange={set("business_name")} />
+      <TextField label={t(lang, "sites.field.businessType")} value={draft.business_type} onChange={set("business_type")} />
       <TextField
-        label="WiFi network names (comma separated)"
+        label={t(lang, "sites.field.ssids")}
         value={draft.wifi_ssids}
         onChange={set("wifi_ssids")}
       />
       <TextField
-        label="Known access points (MAC, comma separated)"
+        label={t(lang, "sites.field.accessPoints")}
         value={draft.known_access_points}
         onChange={set("known_access_points")}
         placeholder="AA:BB:CC:DD:EE:FF"
       />
-      <TextField label="Router model" value={draft.router_model} onChange={set("router_model")} />
+      <TextField label={t(lang, "sites.field.routerModel")} value={draft.router_model} onChange={set("router_model")} />
       <label className="field">
-        Primary language
+        {t(lang, "sites.field.primaryLanguage")}
         <select
           value={draft.primary_language}
           onChange={(event) => set("primary_language")(event.target.value)}
         >
-          <option value="en">English</option>
-          <option value="ar">Arabic</option>
+          <option value="en">{t(lang, "sites.language.en")}</option>
+          <option value="ar">{t(lang, "sites.language.ar")}</option>
         </select>
       </label>
       <label className="field">
-        Notes
+        {t(lang, "sites.field.notes")}
         <textarea
           value={draft.notes}
           onChange={(event) => set("notes")(event.target.value)}
@@ -177,7 +179,7 @@ function SiteEditor({
       <div className="section-heading">
         <div className="section-title">{t(lang, "sites.edit")}</div>
       </div>
-      <SiteFields draft={draft} onChange={setDraft} />
+      <SiteFields draft={draft} onChange={setDraft} lang={lang} />
       <p className="inline-note">{t(lang, "sites.normalized")}</p>
       <button type="submit" className="primary-button" disabled={busy}>
         {t(lang, "common.save")}
@@ -298,7 +300,7 @@ export default function SitesView({ lang }: { lang: Lang }) {
         <form className="card" onSubmit={(event) => void create(event)}>
           <div className="form-grid">
             <label className="field">
-              Site ID
+              {t(lang, "sites.siteId")}
               <input
                 value={createDraft.site_id}
                 onChange={(event) =>
@@ -313,6 +315,7 @@ export default function SitesView({ lang }: { lang: Lang }) {
             onChange={(draft) =>
               setCreateDraft({ ...draft, site_id: createDraft.site_id })
             }
+            lang={lang}
           />
           <button type="submit" className="primary-button" disabled={creating}>
             {t(lang, "common.create")}
@@ -367,7 +370,7 @@ export default function SitesView({ lang }: { lang: Lang }) {
               <div className="state-message">{t(lang, "common.loading")}</div>
             )}
             {sensors?.length === 0 && (
-              <div className="state-message">No sensors registered.</div>
+              <div className="state-message">{t(lang, "sensors.empty")}</div>
             )}
             {sensors?.map((sensor) => (
               <div className="sensor-row" key={sensor.sensor_id}>
@@ -378,8 +381,8 @@ export default function SitesView({ lang }: { lang: Lang }) {
                 <span className="sensor-name">{sensor.sensor_id}</span>
                 <span className="sensor-meta">
                   {sensor.site_id
-                    ? `Site: ${sensor.site_id}`
-                    : "Unassigned"}
+                    ? `${t(lang, "sites.sitePrefix")} ${sensor.site_id}`
+                    : t(lang, "sites.unassigned")}
                 </span>
                 <span className={`sensor-status status-${sensor.status}`}>
                   {sensor.status}

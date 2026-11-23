@@ -8,9 +8,11 @@ import {
   type SiteOut,
 } from "../api";
 import {
+  SCORE_BANDS,
   SCORE_COMPONENTS,
   SCORE_FLAGS,
   componentLabel,
+  mapLabel,
   siteOptionLabel,
   t,
   type Lang,
@@ -29,7 +31,7 @@ function bandClass(band: string): string {
   return "band-bad";
 }
 
-function Sparkline({ scores }: { scores: number[] }) {
+function Sparkline({ scores, lang }: { scores: number[]; lang: Lang }) {
   if (scores.length < 2) return null;
   const points = scores
     .map((value, index) => {
@@ -45,7 +47,7 @@ function Sparkline({ scores }: { scores: number[] }) {
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
       role="img"
-      aria-label="Score history"
+      aria-label={t(lang, "score.historyAria")}
     >
       <polyline points={points} />
     </svg>
@@ -114,14 +116,18 @@ function ScorePanel({ siteId, lang }: { siteId: string; lang: Lang }) {
     <>
       <div className="stat-grid">
         <div className="card">
-          <h3>Score</h3>
+          <h3>{t(lang, "score.score")}</h3>
           <div className="value">{score.score}</div>
-          <div className={`band-badge ${bandClass(score.band)}`}>{score.band}</div>
+          <div className={`band-badge ${bandClass(score.band)}`}>
+            {mapLabel(SCORE_BANDS, score.band, lang)}
+          </div>
         </div>
         <div className="card">
-          <h3>Computed</h3>
+          <h3>{t(lang, "score.computed")}</h3>
           <div className="value small">{formatLocal(score.computed_at)}</div>
-          <div className="alert-meta">Window: {score.window_days} days</div>
+          <div className="alert-meta">
+            {t(lang, "score.window").replace("{n}", String(score.window_days))}
+          </div>
         </div>
       </div>
 
@@ -155,7 +161,7 @@ function ScorePanel({ siteId, lang }: { siteId: string; lang: Lang }) {
           <div className="card">
             {flags.map((flag) => (
               <div className="alert-meta" key={flag}>
-                • {SCORE_FLAGS[flag] ?? flag}
+                • {mapLabel(SCORE_FLAGS, flag, lang)}
               </div>
             ))}
           </div>
@@ -165,13 +171,15 @@ function ScorePanel({ siteId, lang }: { siteId: string; lang: Lang }) {
       <div className="section-title">{t(lang, "score.history")}</div>
       <div className="card">
         {history.length === 0 && (
-          <div className="state-message">No snapshots recorded yet.</div>
+          <div className="state-message">{t(lang, "score.historyEmpty")}</div>
         )}
-        <Sparkline scores={history.map((row) => row.score)} />
+        <Sparkline scores={history.map((row) => row.score)} lang={lang} />
         {[...history].reverse().map((row) => (
           <div className="history-row" key={`${row.site_id}-${row.computed_at}`}>
             <span>{formatLocal(row.computed_at)}</span>
-            <span className={`band-badge ${bandClass(row.band)}`}>{row.band}</span>
+            <span className={`band-badge ${bandClass(row.band)}`}>
+              {mapLabel(SCORE_BANDS, row.band, lang)}
+            </span>
             <span>{row.score}</span>
           </div>
         ))}

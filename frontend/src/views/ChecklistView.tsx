@@ -109,14 +109,15 @@ function ChecklistForm({ siteId, lang }: { siteId: string; lang: Lang }) {
 
       {rejection && (
         <div className="error-banner" role="alert">
-          <p>These keys are not part of the checklist:</p>
+          <p>{t(lang, "checklist.rejected")}</p>
           <ul>
             {rejection.unknownKeys.map((key) => (
               <li key={key}>{key}</li>
             ))}
           </ul>
           <p>
-            Accepted keys: {rejection.validKeys.join(", ") || "none reported"}
+            {t(lang, "checklist.accepted")}{" "}
+            {rejection.validKeys.join(", ") || t(lang, "checklist.none")}
           </p>
         </div>
       )}

@@ -52,7 +52,7 @@ export default function App() {
             type="button"
             className="ghost-button"
             onClick={() => setLang(lang === "en" ? "ar" : "en")}
-            title="Switch language"
+            title={t(lang, "app.switchLanguage")}
           >
             {lang === "en" ? "AR" : "EN"}
           </button>
@@ -60,7 +60,7 @@ export default function App() {
       </header>
 
       <main className="main">
-        {view === "dashboard" && <DashboardView />}
+        {view === "dashboard" && <DashboardView lang={lang} />}
         {view === "sites" && <SitesView lang={lang} />}
         {view === "checklist" && <ChecklistView lang={lang} />}
         {view === "score" && <ScoreView lang={lang} />}

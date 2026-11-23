@@ -861,6 +861,8 @@ Do: 2–3 sites (sequential with the same kit, or +1 sensor); track alerts/day, 
 
 Accept: ≥2 sites × ≥2 weeks, churn metric reported. Cost: 0–400 EGP.
 
+### i18n · Arabic + RTL — DONE (receipt: 8 checklist questions, 42 draft + 60 completeness keys, ar required at type level so tsc enforces it; SCORE_BANDS/SCORE_FLAGS render-side maps — API enums unchanged; dashboard/sensors/score/checklist/sites/trust/settings through t; 422 rejection text localized; border-inline-end logical borders; backend untouched except a scoring/config.py comment; suite 180; single review pass by Mohamed Ahmed pending)
+
 ## 10. Hard constraints for the agent
 
 - Never modify `frontend/`, `firmware/`, or `detection/` beyond the F-3 one-time skeleton.
