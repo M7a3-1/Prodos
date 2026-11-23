@@ -861,7 +861,7 @@ Do: 2–3 sites (sequential with the same kit, or +1 sensor); track alerts/day, 
 
 Accept: ≥2 sites × ≥2 weeks, churn metric reported. Cost: 0–400 EGP.
 
-### i18n · Arabic + RTL — DONE (receipt: 8 checklist questions, 42 draft + 60 completeness keys, ar required at type level so tsc enforces it; SCORE_BANDS/SCORE_FLAGS render-side maps — API enums unchanged; dashboard/sensors/score/checklist/sites/trust/settings through t; 422 rejection text localized; border-inline-end logical borders; backend untouched except a scoring/config.py comment; suite 180; single review pass by Mohamed Ahmed pending)
+### i18n · Arabic + RTL — DONE (receipt: 8 checklist questions, 42 draft + 60 completeness + 9 status/error keys = 111 total, ar required at type level so tsc enforces it; SCORE_BANDS/SCORE_FLAGS render-side maps — API enums unchanged; dashboard/sensors/score/checklist/sites/trust/settings through t, including alert status badges, SEV labels and sensor status badges — template keys over closed unions, CSS classes stay on the API enums; api.ts error surfaces localized: 401 admin-key-rejected and unknown-error via uiLang() reading the <html lang> that App keeps in sync; 422 rejection text localized; border-inline-end logical borders; backend untouched except a scoring/config.py comment; suite 180, lint and build green; split landing — a38002b carried 102 keys and the views, 6663128 carried the last 9 keys + api.ts + Dashboard/Sites status wiring, the slice that missed a38002b's staging cut (a38002b alone rendered those labels as raw English enums: self-consistent, untranslated); single review pass by Mohamed Ahmed pending, now covering all 111 keys)
 
 ## 10. Hard constraints for the agent
 
