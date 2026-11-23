@@ -385,7 +385,7 @@ export default function SitesView({ lang }: { lang: Lang }) {
                     : t(lang, "sites.unassigned")}
                 </span>
                 <span className={`sensor-status status-${sensor.status}`}>
-                  {sensor.status}
+                  {t(lang, `sensor.status.${sensor.status}`)}
                 </span>
                 <button
                   type="button"

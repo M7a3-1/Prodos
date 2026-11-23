@@ -356,10 +356,13 @@ export default function DashboardView({ lang }: { lang: Lang }) {
             <div className="alert-title">
               {alert.title}{" "}
               <span className={`sev-badge ${severityClass(alert.severity)}`}>
-                SEV {alert.severity}
+                {t(lang, "alert.severity").replace(
+                  "{n}",
+                  String(alert.severity),
+                )}
               </span>{" "}
               <span className={`status-badge status-${alert.status}`}>
-                {alert.status}
+                {t(lang, `alert.status.${alert.status}`)}
               </span>
             </div>
             <div className="alert-meta">{formatLocal(alert.created_at)}</div>
@@ -409,7 +412,7 @@ export default function DashboardView({ lang }: { lang: Lang }) {
               {sensor.sensor_id}
             </span>
             <span className={`sensor-status status-${sensor.status}`}>
-              {sensor.status}
+              {t(lang, `sensor.status.${sensor.status}`)}
             </span>
             <span className="sensor-meta">
               {sensor.last_seen_at

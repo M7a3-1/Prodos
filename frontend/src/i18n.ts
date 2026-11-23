@@ -189,6 +189,15 @@ const EN = {
   "trust.revokeConfirm": "Revoke the public link? Anyone holding the old QR will get a 404.",
   "trust.qrAlt": "QR code for the public trust page",
   "trust.noLink": "This site has no public trust link yet.",
+  "alert.status.new": "new",
+  "alert.status.acknowledged": "acknowledged",
+  "alert.status.resolved": "resolved",
+  "alert.severity": "SEV {n}",
+  "sensor.status.online": "online",
+  "sensor.status.offline": "offline",
+  "sensor.status.retired": "retired",
+  "common.unknownError": "Unknown error",
+  "common.adminKeyRejected": "admin key rejected",
 };
 
 // Arabic draft for Mohamed Ahmed's review. Typed against the English map's keys,
@@ -298,6 +307,15 @@ const AR: Record<keyof typeof EN, string> = {
   "trust.revokeConfirm": "هل تريد إبطال الرابط العام؟ أي شخص يحتفظ برمز QR القديم سيحصل على خطأ 404.",
   "trust.qrAlt": "رمز QR لصفحة الثقة العامة",
   "trust.noLink": "لا يوجد رابط ثقة عام لهذا الموقع بعد.",
+  "alert.status.new": "جديد",
+  "alert.status.acknowledged": "تم الاطلاع",
+  "alert.status.resolved": "تمت المعالجة",
+  "alert.severity": "خطورة {n}",
+  "sensor.status.online": "متصل",
+  "sensor.status.offline": "غير متصل",
+  "sensor.status.retired": "مسحوب من الخدمة",
+  "common.unknownError": "خطأ غير معروف",
+  "common.adminKeyRejected": "مفتاح المدير مرفوض",
 };
 
 const STRINGS: Record<Lang, Record<string, string>> = {

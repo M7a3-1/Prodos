@@ -1,3 +1,5 @@
+import { t, type Lang } from "./i18n";
+
 const base = (
   import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
 ).replace(/\/$/, "");
@@ -105,6 +107,11 @@ export class ApiError extends Error {
   }
 }
 
+// api.ts has no React context; App keeps <html lang> in sync with the toggle.
+function uiLang(): Lang {
+  return document.documentElement.lang === "ar" ? "ar" : "en";
+}
+
 function detailText(body: unknown): string {
   if (typeof body === "string") return body;
   if (!body || typeof body !== "object") return "";
@@ -149,7 +156,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     const message =
       response.status === 401
-        ? "admin key rejected"
+        ? t(uiLang(), "common.adminKeyRejected")
         : `HTTP ${response.status}${detailText(body) ? `: ${detailText(body)}` : ""}`;
     throw new ApiError(response.status, body, message);
   }
@@ -195,7 +202,9 @@ export function connect(path: string): WebSocket {
 }
 
 export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Unknown error";
+  return error instanceof Error
+    ? error.message
+    : t(uiLang(), "common.unknownError");
 }
 
 // The API sends UTC. Postgres adds the Z suffix; SQLite (dev) drops it, so a
