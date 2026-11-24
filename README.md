@@ -20,7 +20,7 @@ owns runs in Docker Compose. By Feb this is what the 2-week pilot runs on.
 On a clean machine, from the repo root:
 
 ```bash
-cp .env.example .env
+cp .env.example .env      # compose/pilot only - the host-local backend reads backend/.env, not this file (see docs/plans/demo.md)
 # set POSTGRES_PASSWORD and the three MQTT_*_PASSWORD values (all required),
 # plus LLM_API_KEY if you want live LLM text
 docker compose -f docker-compose.prod.yml --env-file .env up -d
@@ -103,7 +103,7 @@ card fills; the frame table is by far the largest.
 
 ## Local development
 
-See `AGENTS.md` §6. Short version on Windows:
+See `AGENTS.md` §6 (or take the Docker-free route: the one-command demo harness in `docs/plans/demo.md` - its prerequisites also install the dev deps the test suite needs, while the `docker compose up` below additionally requires Docker Desktop, which is not installed by default). Short version on Windows:
 
 ```powershell
 docker compose up -d db mosquitto

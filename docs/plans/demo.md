@@ -1,6 +1,6 @@
 Prodos demo — runbook (F-25)
 
-Status: harness written, not yet run by its author. The integrator runs it and pastes the result.
+Status: harness verified end-to-end 2026-11-23/24 (F-25 receipt in AGENTS.md; fresh-clone run confirmed 2026-11-24). The integrator runs it and pastes the result.
 
 One command starts the whole stack on one laptop, live, and one Ctrl+C stops it. No Docker and no
 external services: the broker runs inside the harness process (the same amqtt engine
@@ -23,6 +23,16 @@ Log lines are prefixed and interleaved in this one terminal: `[backend]`, `[dete
 the demo is meant to be watched, not exhumed.
 
 ## Prerequisites, once
+
+*Host prerequisites the commands below assume:*
+
+- **Python 3.12** - a newer default `python` silently builds the wrong venv; use `py -3.12` or the full `Python312\python.exe` path (3.12 is otherwise named only in AGENTS.md's stack table).
+- **Node >= 22.12** (26.13.1 verified) - Vite 8's floor; `npm install` still succeeds on Node 18 and Vite then fails to start.
+- Commands are PowerShell. In bash use forward slashes; if `activate.ps1` is blocked by the default execution policy, call `.venv\Scripts\python.exe` directly - every command here accepts it.
+- `run_demo.py` runs from the repo root; the non-demo `python run.py` runs from `backend\` - mixing them fails with `can't open file`.
+- The test suite needs `requirements-dev.txt` (installed below); AGENTS.md's section-6 main block alone leaves pytest uninstalled.
+
+Expect ~170 MB of installs (57 backend packages, 161 npm packages; ~11 min when PyPI is slow).
 
 ```powershell
 cd backend
@@ -146,7 +156,13 @@ the backend, and turned into an alert.
 
 ## Live-key run (integrator)
 
-The harness never sets `LLM_*`; it inherits your shell and `backend/.env`. With no key the
+The harness never sets `LLM_*`; it inherits your shell and `backend/.env` - and NOT the repo-root `.env`, which docker compose reads but the host-local backend never does (its `env_file` resolves relative to `backend/`, `backend/app/config.py`). To enable the live-LLM leg, create `backend\.env`:
+
+```powershell
+"LLM_API_KEY=local`nLLM_API_BASE=http://127.0.0.1:11434/v1`nLLM_MODEL=qwen3.5:4b`nLLM_TIMEOUT=60" | Set-Content -Encoding ascii backend\.env
+```
+
+with Ollama serving that model. Observed CPU inference is 27-41 s per explanation on the dev host, hence the 60 s timeout. Without the file the template provider is *selected* (not a fallback) and the newest row reads `('template', site, 0, None)` - the documented offline default. `.env.example` is the compose/pilot template; the recipe above is the working host-local one.. With no key the
 explanation layer uses the offline template provider, which is the floor. To exercise the LLM path,
 set all three variables — a key alone is a misconfiguration and logs
 `LLM_API_KEY set but LLM_API_BASE/LLM_MODEL missing; using template provider`:
@@ -211,3 +227,13 @@ Unset the three variables when finished. They persist for the PowerShell session
   the pilot run PostgreSQL.
 - **Not the pilot path.** Pilot deployment is `docker-compose.prod.yml` plus the README section.
   This harness is for a laptop and a 90-second story.
+
+## Benign startup noise
+
+Three lines appear before anything works; all are harmless and none is a config error:
+
+- `DeprecationWarning: Loading plugins from EntryPoints is deprecated` (amqtt 0.12.2 on Python 3.12, upstream issue)
+- `Configuration parameter 'password-file' not found` (the demo broker runs anonymous - PRO-17 auth is pilot-only)
+- `'sys_interval' key is not set or is None` (amqtt default)
+
+The run is fine as long as the components start and the markers appear. Two more normal-but-odd readings: `latency_ms = 0` on template rows (the template provider is sub-millisecond and the column is an int), and `provider_used='template'` with `fallback_reason` NULL means the template was *selected* (no LLM configured), not that an LLM call failed - a real failure writes the exception into `fallback_reason`.
