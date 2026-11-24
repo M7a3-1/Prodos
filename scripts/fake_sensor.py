@@ -23,7 +23,7 @@ class FakeSensor:
         self.evil_twin = False
 
     def beacon_frames(self) -> list[dict]:
-        aps = AP_BSSIDS + ([ROGUE_BSSID] if self.evil_twin else [])
+        aps = AP_BSSIDS
         frames = []
         for _ in range(10):
             bssid = random.choice(aps)
@@ -65,7 +65,6 @@ class FakeSensor:
         frames: list[dict] = []
 
         if self.evil_twin and elapsed >= 15:
-            self.evil_twin = False
             frames.append(
                 {
                     "uptime_ms": int(elapsed * 1000),

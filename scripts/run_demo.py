@@ -210,8 +210,8 @@ def seed() -> str | None:
 def banner(token: str | None, frontend: bool, scenario: str) -> None:
     attack = {
         "deauth": "deauth flood from 11:22:33:44:55:66 starts 10s after sensor boot",
-        "evil-twin": "CafeWiFi clone at 15s (frames only: no detector rule yet)",
-        "both": "deauth flood at 10s; CafeWiFi clone at 15s (clone: frames only)",
+        "evil-twin": "CafeWiFi clone beacons from 15s onward (frames only: evil_twin detector not wired - detection team follow-up)",
+        "both": "deauth flood at 10s; CafeWiFi clone beacons from 15s onward (clone frames only: detector not wired - detection team follow-up)",
         "idle": "normal beacon traffic only; no simulated attack",
     }[scenario]
 
