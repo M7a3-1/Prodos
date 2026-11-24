@@ -162,10 +162,10 @@ Wait for the deauth alert, then check which provider wrote it:
 
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -c "import sqlite3; print(sqlite3.connect('_demo.db').execute('select id, provider_used, prompt is not null, substr(output, 1, 60) from explanation_logs order by id desc limit 3').fetchall())"
+.\.venv\Scripts\python.exe -c "import sqlite3; print(sqlite3.connect('_demo.db').execute('select id, provider_used, site_id, latency_ms, fallback_reason, prompt is not null, substr(output, 1, 60) from explanation_logs order by id desc limit 3').fetchall())"
 ```
 
-Pass: at least one row with `provider_used = 'llm'` and `prompt is not null`. Template rows read
+Pass: at least one row with `provider_used = 'llm'` and `prompt is not null`, plus `site_id` (demo-cafe in this harness), a non-NULL integer `latency_ms`, and `fallback_reason` NULL. Template rows read
 `provider_used = 'template'` with `prompt` NULL — that is how the two are told apart in the
 fine-tuning dataset.
 
@@ -178,7 +178,7 @@ $env:LLM_API_BASE = "http://127.0.0.1:9/v1"
 
 and rerun. The alert still arrives with template wording, `[backend]` shows
 `explanation provider failed (...); falling back to template` with a traceback, and the
-`explanation_logs` row for that alert says `provider_used = 'template'`. An unreachable model costs
+`explanation_logs` row for that alert says `provider_used = 'template'` (with `fallback_reason` holding the exception class and message, capped at 200 characters). An unreachable model costs
 tone, not the alert.
 
 Local LLM mode (observed, `qwen3.5:4b` via Ollama on `:11434`): `LLM_API_BASE=http://127.0.0.1:11434/v1`,

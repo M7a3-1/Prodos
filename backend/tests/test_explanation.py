@@ -13,7 +13,7 @@ import pytest
 from app.ai.llm_provider import LLMProvider, _extract
 from app.ai.template_provider import TemplateProvider
 from app.config import settings
-from app.models import Alert, ExplanationLog
+from app.models import Alert, ExplanationLog, Sensor, SiteProfile
 from app.schemas import DetectionEvent
 
 
@@ -196,6 +196,60 @@ def test_malformed_llm_reply_falls_back(alerts_on_test_db, monkeypatch):
     monkeypatch.setattr(alerts, "provider", Babbling(base="http://x/v1", model="m", api_key="k"))
     alert = asyncio.run(alerts.handle_detection_event(make_event()))
     assert alert.title.startswith("Someone is trying")
+
+
+# --- the measurement columns ----------------------------------------------
+
+
+def test_success_path_records_latency_and_the_sensor_site(alerts_on_test_db, session, monkeypatch):
+    """A stored explanation carries how long it took and which site it belongs to."""
+    alerts = alerts_on_test_db
+    monkeypatch.setattr(alerts, "provider", TemplateProvider())
+    session.add(SiteProfile(site_id="site-1", business_name="Cafe"))
+    session.add(Sensor(sensor_id="sensor-1", site_id="site-1"))
+    session.commit()
+
+    asyncio.run(alerts.handle_detection_event(make_event()))
+
+    row = session.query(ExplanationLog).one()
+    assert row.site_id == "site-1", "the first sensor's site owns the alert"
+    assert isinstance(row.latency_ms, int) and row.latency_ms >= 0
+    assert row.fallback_reason is None, "a successful call has nothing to explain"
+
+
+def test_fallback_records_the_reason_and_still_times_the_call(alerts_on_test_db, session, monkeypatch):
+    """A dead provider must leave a diagnosable reason, not just a template row."""
+    alerts = alerts_on_test_db
+
+    class Exploding(LLMProvider):
+        async def explain(self, event):
+            raise RuntimeError("all connection attempts failed")
+
+    monkeypatch.setattr(alerts, "provider", Exploding(base="http://x/v1", model="m", api_key="k"))
+    alert = asyncio.run(alerts.handle_detection_event(make_event()))
+    assert alert is not None
+
+    row = session.query(ExplanationLog).one()
+    assert row.provider_used == "template"
+    assert "RuntimeError" in row.fallback_reason
+    assert "all connection attempts failed" in row.fallback_reason
+    assert isinstance(row.latency_ms, int) and row.latency_ms >= 0
+
+
+def test_fallback_reason_is_capped(alerts_on_test_db, session, monkeypatch):
+    """A provider body can be huge; the column is a diagnosis, not a transcript."""
+    alerts = alerts_on_test_db
+
+    class Verbose(LLMProvider):
+        async def explain(self, event):
+            raise ValueError("x" * 5000)
+
+    monkeypatch.setattr(alerts, "provider", Verbose(base="http://x/v1", model="m", api_key="k"))
+    asyncio.run(alerts.handle_detection_event(make_event()))
+
+    row = session.query(ExplanationLog).one()
+    assert len(row.fallback_reason) <= 200
+    assert row.fallback_reason.startswith("ValueError: ")
 
 
 # --- the fine-tuning dataset ----------------------------------------------

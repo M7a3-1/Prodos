@@ -8,6 +8,7 @@ circular, and keeps this module testable with a fake provider and no broker.
 import asyncio
 import json
 import logging
+import time
 import uuid
 
 from .ai.explanation import Explanation
@@ -15,7 +16,7 @@ from .ai.llm_provider import LLMProvider
 from .ai.template_provider import TemplateProvider
 from .config import settings
 from .database import SessionLocal
-from .models import Alert, Event, ExplanationLog, utcnow
+from .models import Alert, Event, ExplanationLog, Sensor, utcnow
 from .schemas import DetectionEvent
 
 log = logging.getLogger(__name__)
@@ -46,12 +47,28 @@ def build_provider():
 provider = build_provider()
 
 
+def _site_id_for(session, sensor_ids: list[str]) -> str | None:
+    """File the alert under the site of the event's first sensor.
+
+    An event lists every sensor that saw it; the first one is the reporting
+    sensor, so its site owns the alert. An event with no sensors, an unknown
+    sensor id or an unassigned sensor all give NULL -- metadata must never block
+    the alert insert.
+    """
+    if not sensor_ids:
+        return None
+    sensor = session.get(Sensor, sensor_ids[0])
+    return sensor.site_id if sensor is not None else None
+
+
 def _store(
     event: DetectionEvent,
     explanation: Explanation,
     provider_used: str,
     prompt: str | None,
     lang: str,
+    latency_ms: int,
+    fallback_reason: str | None,
 ) -> Alert | None:
     with SessionLocal() as session:
         if session.get(Event, event.event_id) is not None:
@@ -95,6 +112,10 @@ def _store(
                     "recommended_action": explanation.recommended_action,
                 },
                 lang=lang,
+                site_id=_site_id_for(session, list(event.sensor_ids)),
+                latency_ms=latency_ms,
+                fallback_reason=fallback_reason,
+                # `attempts` stays NULL: there is no retry loop to count.
             )
         )
         session.commit()
@@ -112,10 +133,14 @@ async def handle_detection_event(event: DetectionEvent) -> Alert | None:
     # Recorded on the alert + log rows. "en" is the template's default, so a
     # metadata field can never block the alert insert either way.
     lang = getattr(provider, "_lang", None) or "en"
+    # Timed over the provider call plus any fallback attempt: that is the cost of
+    # producing the explanation, which is what the column exists to measure.
+    started = time.monotonic()
+    fallback_reason = None
     try:
         explanation = await provider.explain(event)
         provider_used = getattr(provider, "name", "template")
-    except Exception:
+    except Exception as exc:
         log.warning(
             "explanation provider failed (%s); falling back to template",
             type(provider).__name__,
@@ -125,4 +150,17 @@ async def handle_detection_event(event: DetectionEvent) -> Alert | None:
         provider_used = "template"
         prompt = None
         lang = "en"
-    return await asyncio.to_thread(_store, event, explanation, provider_used, prompt, lang)
+        # Exception class + message, capped: enough to diagnose a dead endpoint
+        # without dumping a whole provider body into the review dataset.
+        fallback_reason = f"{type(exc).__name__}: {exc}"[:200]
+    latency_ms = int((time.monotonic() - started) * 1000)
+    return await asyncio.to_thread(
+        _store,
+        event,
+        explanation,
+        provider_used,
+        prompt,
+        lang,
+        latency_ms=latency_ms,
+        fallback_reason=fallback_reason,
+    )
