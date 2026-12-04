@@ -1,3 +1,4 @@
+
 """Detection event -> stored Event -> generated Alert.
 
 Deliberately has no WebSocket broadcaster and does not import `mqtt`: the caller
@@ -18,6 +19,7 @@ from .config import settings
 from .database import SessionLocal
 from .models import Alert, Event, ExplanationLog, Sensor, utcnow
 from .schemas import DetectionEvent
+from app.ai.Context_builder import ExplainedAlert
 
 log = logging.getLogger(__name__)
 
@@ -57,6 +59,7 @@ def _site_id_for(session, sensor_ids: list[str]) -> str | None:
     """
     if not sensor_ids:
         return None
+
     sensor = session.get(Sensor, sensor_ids[0])
     return sensor.site_id if sensor is not None else None
 
@@ -72,10 +75,9 @@ def _store(
 ) -> Alert | None:
     with SessionLocal() as session:
         if session.get(Event, event.event_id) is not None:
-            # MQTT is at-least-once in practice; event_id is the natural key, so a
-            # redelivery must not fan out into a second identical alert.
             log.info("event %s already stored; skipping", event.event_id)
             return None
+
         session.add(
             Event(
                 event_id=event.event_id,
@@ -87,6 +89,7 @@ def _store(
                 details=dict(event.details),
             )
         )
+
         alert = Alert(
             alert_id=str(uuid.uuid4()),
             event_id=event.event_id,
@@ -115,52 +118,65 @@ def _store(
                 site_id=_site_id_for(session, list(event.sensor_ids)),
                 latency_ms=latency_ms,
                 fallback_reason=fallback_reason,
-                # `attempts` stays NULL: there is no retry loop to count.
             )
         )
+
         session.commit()
         return alert
 
 
-async def handle_detection_event(event: DetectionEvent) -> Alert | None:
-    """Store the event and raise an alert for it. Returns None if it was a replay.
+async def handle_detection_event(
+    event: DetectionEvent,
+    site_id: str,
+    lang: str = "en",
+) -> Alert | None:
+    """Store the event and raise an alert for it.
 
-    The provider is allowed to fail: an unreachable explanation service must
-    never cost the owner an alert, so anything thrown here falls back to the
-    offline template.
+    Returns None if the event was already processed.
+    Falls back to the offline template if the AI provider fails.
     """
-    prompt = provider.build_prompt(event) if isinstance(provider, LLMProvider) else None
-    # Recorded on the alert + log rows. "en" is the template's default, so a
-    # metadata field can never block the alert insert either way.
-    lang = getattr(provider, "_lang", None) or "en"
-    # Timed over the provider call plus any fallback attempt: that is the cost of
-    # producing the explanation, which is what the column exists to measure.
     started = time.monotonic()
     fallback_reason = None
+
     try:
-        explanation = await provider.explain(event)
+        explanation = await provider.explain(
+            event=event,
+            site_id=site_id,
+            lang=lang,
+        )
+
         provider_used = getattr(provider, "name", "template")
+        prompts = (
+            provider.get_prompts(event)
+            if isinstance(provider, LLMProvider)
+            else None
+        )
+
     except Exception as exc:
         log.warning(
             "explanation provider failed (%s); falling back to template",
             type(provider).__name__,
             exc_info=True,
         )
-        explanation = await TemplateProvider().explain(event)
+
+        explanation = await TemplateProvider().explain(event, lang)
         provider_used = "template"
-        prompt = None
-        lang = "en"
-        # Exception class + message, capped: enough to diagnose a dead endpoint
-        # without dumping a whole provider body into the review dataset.
+        prompts = None
+
         fallback_reason = f"{type(exc).__name__}: {exc}"[:200]
+
+    if isinstance(explanation, ExplainedAlert):
+        explanation = explanation.to_explanation()
+
     latency_ms = int((time.monotonic() - started) * 1000)
+
     return await asyncio.to_thread(
         _store,
         event,
         explanation,
         provider_used,
-        prompt,
+        prompts,
         lang,
-        latency_ms=latency_ms,
-        fallback_reason=fallback_reason,
+        latency_ms,
+        fallback_reason,
     )

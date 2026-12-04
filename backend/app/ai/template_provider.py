@@ -218,6 +218,6 @@ _BUILDERS = {
 class TemplateProvider:
     """Offline provider. Always succeeds -- it is the safety net."""
 
-    async def explain(self, event: DetectionEvent, language="end") -> Explanation:
+    async def explain(self, event: DetectionEvent, language="en") -> Explanation:
         builder = _BUILDERS.get(event.event_type)
         return builder(event, language) if builder else _unknown(lang=language)
