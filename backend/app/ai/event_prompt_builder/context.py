@@ -10,8 +10,8 @@ def _convertContext(context: Context, max_chars: int) -> dict:
     conDict = context.to_prompt_dict(max_chars=max_chars)
     return conDict
 
-def extractContext(context: Context, freedom_level: int | None) -> str:
-    """freedom_level default: 5. max chars = freedom_level * 850"""
+def extractContext(context: Context, freedom_level: int | None = None) -> str:
+    """freedom_level default: 5. max chars = freedom_level * 300"""
 
     if freedom_level is None:
         freedom_level = 5
@@ -19,7 +19,7 @@ def extractContext(context: Context, freedom_level: int | None) -> str:
     if context.lang == "ar":
         freedom_level += 1
 
-    max_chars = freedom_level * 850
+    max_chars = freedom_level * 300
 
     con = _convertContext(context, max_chars)
     return json.dumps(con, ensure_ascii=False, indent=2, default=str)

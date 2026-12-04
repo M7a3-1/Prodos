@@ -19,6 +19,5 @@ class Failure:
 def retry_feedback(failures: Iterable[Failure]) -> str:
     lines = "; ".join(f"[{f.rule}] {f.detail}" for f in failures)
     return (
-        "Your previous reply was rejected for these reasons: "
-        f"{lines}. Reply again with JSON object only, fixing every problem mentioned."
+        f"{lines}.\n"
     )

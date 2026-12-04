@@ -14,7 +14,7 @@ def _convertEvent(event: DetectionEvent, compact: bool) -> dict[str, object]:
 
     return eventDict
 
-def extractEventInfo(event: DetectionEvent, compact: bool | None) -> str:
+def extractEventInfo(event: DetectionEvent, compact: bool | None = None) -> str:
     """returns a raedy json object."""
 
     if compact is None:

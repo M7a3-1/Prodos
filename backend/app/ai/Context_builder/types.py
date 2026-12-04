@@ -11,7 +11,8 @@ from datetime import datetime, timezone
 
 from app.schemas import DetectionEvent
 from app.ai.Context_builder.config import SiteConfig
-
+from app.ai.explanation import Explanation
+from app.models import Alert
 
 def ensure_utc(dt: datetime | None) -> datetime | None:
     """Naive -> aware UTC (SQLite returns naive); aware -> converted to UTC."""
@@ -95,6 +96,25 @@ class ExplainedAlert:
     created_at: datetime
     status: str
 
+    def to_explanation(self) -> Explanation:
+        return Explanation(
+            title=self.title,
+            explanation=self.explanation,
+            recommended_action=self.recommended_action
+        )
+
+    def to_alert(self, targeted_event_id: str | None) -> Alert:
+        return Alert(
+            alert_id = self.alert_id,
+            event_id = targeted_event_id,
+            created_at = self.created_at,
+            severity = self.severity,
+            title = self.title,
+            explanation = self.explanation,
+            recommended_action = self.recommended_action,
+            status = self.status,
+            lang = self.lang,
+        )
 
 @dataclass
 class SiteState:

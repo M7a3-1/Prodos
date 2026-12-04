@@ -15,7 +15,6 @@ from app.ai.Context_builder.types import (
 def _iso(dt: datetime | None) -> str | None:
     return ensure_utc(dt).isoformat() if dt else None
 
-
 @dataclass
 class Context:
     event: DetectionEvent
@@ -115,7 +114,7 @@ class Context:
         JSON-convertable context for the prompt. Trims related incidents
         first, then the full sensor list, then site notes, until it fits or is as small as possible.
         NOTE: SSIDs and names are attacker-controllable; the prompt builder
-        should handle that some way.
+        should handle that.
         """
 
         n_related = len(self.related)
@@ -130,7 +129,7 @@ class Context:
                 all_sensors = False
             elif notes:
                 notes = False
-            else: # NOTE: KEEP THIS IN MIND IF THE CONTEXT WINDOW IS EXCEEDED AND YOU DON'T KNOW WHY
+            else: # NOTE: This might still fail pobably because the business info itself is too big, in the future, add something to shrink the site info.
                 return d  # cannot shrink further
 
     # actually build context data

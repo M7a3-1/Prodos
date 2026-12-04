@@ -8,8 +8,8 @@ from pathlib import Path
 PROMPTS_FILE = Path(__file__).resolve().parent / "system_prompts" / "prompts.json"
 
 def _fetchPrompts(jsonPath: Path) -> dict[str, dict[str, str]]:
-    with open(jsonPath, "r") as file:
-        prompts = json.loads(jsonPath)
+    with open(jsonPath, "r", encoding="utf-8") as file:
+        prompts = json.load(file)
 
     return prompts
 
