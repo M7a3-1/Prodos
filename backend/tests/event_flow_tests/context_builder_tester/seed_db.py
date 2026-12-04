@@ -13,7 +13,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from tests.context_builder_tester.init_db import DATA_DIR, DB_PATH, create_tables, make_engine
+from backend.tests.event_flow_tests.context_builder_tester.init_db import DATA_DIR, DB_PATH, create_tables, make_engine
 
 from app import models
 from app.schemas import DetectionEvent

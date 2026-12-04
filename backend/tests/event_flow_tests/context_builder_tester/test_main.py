@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from tests.context_builder_tester.seed_db import set_up_database
+from backend.tests.event_flow_tests.context_builder_tester.seed_db import set_up_database
 
 import uuid
 from datetime import datetime, timezone
 
-from tests.context_builder_tester.init_db import make_database, make_engine
+from backend.tests.event_flow_tests.context_builder_tester.init_db import make_database, make_engine
 
 from app.schemas import DetectionEvent
 from app.ai.Context_builder import ContextBuilder
