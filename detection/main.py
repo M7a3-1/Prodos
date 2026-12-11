@@ -1,80 +1,102 @@
-import asyncio
-import logging
-import os
+"""Detection Engine entry point: connects every part of the pipeline.
+
+    Input Adapter -> Parser & Validator -> Dispatcher -> Detectors
+                  -> Event Builder -> Backend Integration (file + screen for now)
+
+Usage (from the project folder):
+
+    python main.py                                   # runs datasets/sample_data/mixed.jsonl
+    python main.py datasets/test_data/mixed.jsonl    # any other data file
+    python main.py --output output/my_events.jsonl   # choose where events are written
+    python main.py --no-console                      # do not print events on the screen
+"""
+
+from __future__ import annotations
+
+import argparse
 import sys
+from collections import Counter
+from pathlib import Path
 
-import aiomqtt
-from pydantic import ValidationError
+from detectors.deauth_detector import DeauthDetector
+from detectors.evil_twin_detector import EvilTwinDetector
+from engine import ConsoleSink, Dispatcher, EventBuilder, EventSink, FileSink, MultiSink
+from ingestion import BatchParser, FileInputAdapter
+from utils.logger import setup_logging
 
-from detectors.deauth import DeauthDetector
-from schemas import FrameBatch
-
-BROKER_HOST = os.getenv("MQTT_HOST", "localhost")
-BROKER_PORT = int(os.getenv("MQTT_PORT", "1883"))
-TOPIC_FRAMES = os.getenv("TOPIC_FRAMES", "prodos/sensors/+/frames")
-TOPIC_EVENTS = os.getenv("TOPIC_EVENTS", "prodos/events")
-# PRO-17: unset or blank means anonymous, which keeps local runs and
-# scripts/run_demo.py working against their own broker. The pilot compose sets
-# both to the detection role's credential.
-MQTT_USERNAME = os.getenv("MQTT_USERNAME") or None
-MQTT_PASSWORD = os.getenv("MQTT_PASSWORD") or None
-
-log = logging.getLogger("detection")
-
-DETECTORS = [DeauthDetector()]
+PROJECT_ROOT = Path(__file__).resolve().parent
+DEFAULT_INPUT = PROJECT_ROOT / "datasets" / "sample_data" / "mixed.jsonl"
+DEFAULT_OUTPUT = PROJECT_ROOT / "output" / "events.jsonl"
 
 
-async def run() -> None:
-    """Connect to the broker, read frame batches, publish events."""
-    async with aiomqtt.Client(
-        BROKER_HOST, BROKER_PORT, username=MQTT_USERNAME, password=MQTT_PASSWORD
-    ) as client:
-        await client.subscribe(TOPIC_FRAMES)
-        log.info("Connected. Listening on %s", TOPIC_FRAMES)
+def run_pipeline(input_path: str | Path, sink: EventSink) -> dict:
+    """Run the whole engine over one data file. Returns a summary of what happened."""
+    adapter = FileInputAdapter(input_path)
+    parser = BatchParser()
+    dispatcher = Dispatcher([DeauthDetector(), EvilTwinDetector()])
+    builder = EventBuilder()
 
-        async for message in client.messages:
-            try:
-                batch = FrameBatch.model_validate_json(message.payload)
-            except ValidationError as error:
-                log.warning("Ignoring a bad batch: %s", error)
-                continue
+    events_by_type: Counter[str] = Counter()
+    for batch in parser.parse_stream(adapter):
+        for event in builder.build_all(dispatcher.dispatch(batch)):
+            sink.send(event)
+            events_by_type[event.attack_type] += 1
 
-            for detector in DETECTORS:
-                try:
-                    events = detector.process_batch(batch.sensor_id, batch.frames)
-                except Exception:
-                    log.exception("Detector %s crashed", type(detector).__name__)
-                    continue
-
-                for event in events:
-                    await client.publish(
-                        TOPIC_EVENTS, event.model_dump_json(), qos=1
-                    )
-                    log.info(
-                        "Event sent: %s (severity %s)",
-                        event.event_type,
-                        event.severity,
-                    )
+    return {
+        "batches": parser.summary(),
+        "events_total": sum(events_by_type.values()),
+        "events_by_type": dict(events_by_type),
+        "detector_errors": dict(dispatcher.errors),
+        "parse_errors": parser.errors,
+    }
 
 
-async def main() -> None:
-    """Keep running, and reconnect if the broker connection drops."""
-    while True:
-        try:
-            await run()
-        except aiomqtt.MqttError as error:
-            log.warning("Broker connection lost (%s). Retrying in 5s.", error)
-            await asyncio.sleep(5)
+def print_summary(summary: dict, input_path: Path, output_path: Path) -> None:
+    batches = summary["batches"]
+    print()
+    print("=== Summary ===")
+    print(f"Input file : {input_path}")
+    print(f"Batches    : {batches['received']} received, {batches['valid']} valid, {batches['rejected']} rejected")
+    print(f"Events     : {summary['events_total']}")
+    for attack_type, count in sorted(summary["events_by_type"].items()):
+        print(f"  - {attack_type}: {count}")
+    if summary["detector_errors"]:
+        print(f"Detector errors: {summary['detector_errors']}")
+    for message in summary["parse_errors"][:5]:
+        print(f"Rejected {message}")
+    print(f"Events file: {output_path}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parse_args(argv)
+    setup_logging(args.log_level)
+
+    sinks: list[EventSink] = [FileSink(args.output)]
+    if not args.no_console:
+        sinks.insert(0, ConsoleSink())
+
+    try:
+        with MultiSink(sinks) as sink:
+            summary = run_pipeline(args.input, sink)
+    except FileNotFoundError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    print_summary(summary, args.input, args.output)
+    return 0
+
+
+def _parse_args(argv: list[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Prodos Detection Engine")
+    parser.add_argument("input", nargs="?", type=Path, default=DEFAULT_INPUT,
+                        help="data file to analyse (.jsonl, one frame batch per line)")
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT,
+                        help="where to write the detection events (.jsonl)")
+    parser.add_argument("--no-console", action="store_true", help="do not print events on the screen")
+    parser.add_argument("--log-level", default="WARNING",
+                        choices=["DEBUG", "INFO", "WARNING", "ERROR"], help="how much logging to show")
+    return parser.parse_args(argv)
 
 
 if __name__ == "__main__":
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(message)s",
-    )
-    if sys.platform == "win32":
-        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-    try:
-        asyncio.run(main())
-    except KeyboardInterrupt:
-        log.info("Stopped.")
+    sys.exit(main())

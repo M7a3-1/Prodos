@@ -1,0 +1,580 @@
+{
+  "scenario": "mixed",
+  "seed": 42,
+  "sensor_id": "ESP32_01",
+  "num_batches": 300,
+  "attacks": [
+    {
+      "attack_type": "deauthentication_flood",
+      "start_second": 60,
+      "end_second": 90,
+      "start_batch": "batch_000061",
+      "end_batch": "batch_000090",
+      "source_mac": "AA:BB:CC:DD:EE:FF",
+      "bssid": "AA:BB:CC:DD:EE:FF"
+    },
+    {
+      "attack_type": "evil_twin",
+      "start_second": 150,
+      "end_second": 220,
+      "start_batch": "batch_000151",
+      "end_batch": "batch_000220",
+      "ssid": "Cafe_WiFi",
+      "suspect_bssid": "AA:BB:CC:DD:EE:99",
+      "known_bssids": [
+        "AA:BB:CC:DD:EE:FF"
+      ]
+    },
+    {
+      "attack_type": "deauthentication_flood",
+      "start_second": 250,
+      "end_second": 270,
+      "start_batch": "batch_000251",
+      "end_batch": "batch_000270",
+      "source_mac": "AA:BB:CC:DD:EE:FF",
+      "bssid": "AA:BB:CC:DD:EE:FF"
+    }
+  ],
+  "batch_labels": {
+    "batch_000001": [],
+    "batch_000002": [],
+    "batch_000003": [],
+    "batch_000004": [],
+    "batch_000005": [],
+    "batch_000006": [],
+    "batch_000007": [],
+    "batch_000008": [],
+    "batch_000009": [],
+    "batch_000010": [],
+    "batch_000011": [],
+    "batch_000012": [],
+    "batch_000013": [],
+    "batch_000014": [],
+    "batch_000015": [],
+    "batch_000016": [],
+    "batch_000017": [],
+    "batch_000018": [],
+    "batch_000019": [],
+    "batch_000020": [],
+    "batch_000021": [],
+    "batch_000022": [],
+    "batch_000023": [],
+    "batch_000024": [],
+    "batch_000025": [],
+    "batch_000026": [],
+    "batch_000027": [],
+    "batch_000028": [],
+    "batch_000029": [],
+    "batch_000030": [],
+    "batch_000031": [],
+    "batch_000032": [],
+    "batch_000033": [],
+    "batch_000034": [],
+    "batch_000035": [],
+    "batch_000036": [],
+    "batch_000037": [],
+    "batch_000038": [],
+    "batch_000039": [],
+    "batch_000040": [],
+    "batch_000041": [],
+    "batch_000042": [],
+    "batch_000043": [],
+    "batch_000044": [],
+    "batch_000045": [],
+    "batch_000046": [],
+    "batch_000047": [],
+    "batch_000048": [],
+    "batch_000049": [],
+    "batch_000050": [],
+    "batch_000051": [],
+    "batch_000052": [],
+    "batch_000053": [],
+    "batch_000054": [],
+    "batch_000055": [],
+    "batch_000056": [],
+    "batch_000057": [],
+    "batch_000058": [],
+    "batch_000059": [],
+    "batch_000060": [],
+    "batch_000061": [
+      "deauthentication_flood"
+    ],
+    "batch_000062": [
+      "deauthentication_flood"
+    ],
+    "batch_000063": [
+      "deauthentication_flood"
+    ],
+    "batch_000064": [
+      "deauthentication_flood"
+    ],
+    "batch_000065": [
+      "deauthentication_flood"
+    ],
+    "batch_000066": [
+      "deauthentication_flood"
+    ],
+    "batch_000067": [
+      "deauthentication_flood"
+    ],
+    "batch_000068": [
+      "deauthentication_flood"
+    ],
+    "batch_000069": [
+      "deauthentication_flood"
+    ],
+    "batch_000070": [
+      "deauthentication_flood"
+    ],
+    "batch_000071": [
+      "deauthentication_flood"
+    ],
+    "batch_000072": [
+      "deauthentication_flood"
+    ],
+    "batch_000073": [
+      "deauthentication_flood"
+    ],
+    "batch_000074": [
+      "deauthentication_flood"
+    ],
+    "batch_000075": [
+      "deauthentication_flood"
+    ],
+    "batch_000076": [
+      "deauthentication_flood"
+    ],
+    "batch_000077": [
+      "deauthentication_flood"
+    ],
+    "batch_000078": [
+      "deauthentication_flood"
+    ],
+    "batch_000079": [
+      "deauthentication_flood"
+    ],
+    "batch_000080": [
+      "deauthentication_flood"
+    ],
+    "batch_000081": [
+      "deauthentication_flood"
+    ],
+    "batch_000082": [
+      "deauthentication_flood"
+    ],
+    "batch_000083": [
+      "deauthentication_flood"
+    ],
+    "batch_000084": [
+      "deauthentication_flood"
+    ],
+    "batch_000085": [
+      "deauthentication_flood"
+    ],
+    "batch_000086": [
+      "deauthentication_flood"
+    ],
+    "batch_000087": [
+      "deauthentication_flood"
+    ],
+    "batch_000088": [
+      "deauthentication_flood"
+    ],
+    "batch_000089": [
+      "deauthentication_flood"
+    ],
+    "batch_000090": [
+      "deauthentication_flood"
+    ],
+    "batch_000091": [],
+    "batch_000092": [],
+    "batch_000093": [],
+    "batch_000094": [],
+    "batch_000095": [],
+    "batch_000096": [],
+    "batch_000097": [],
+    "batch_000098": [],
+    "batch_000099": [],
+    "batch_000100": [],
+    "batch_000101": [],
+    "batch_000102": [],
+    "batch_000103": [],
+    "batch_000104": [],
+    "batch_000105": [],
+    "batch_000106": [],
+    "batch_000107": [],
+    "batch_000108": [],
+    "batch_000109": [],
+    "batch_000110": [],
+    "batch_000111": [],
+    "batch_000112": [],
+    "batch_000113": [],
+    "batch_000114": [],
+    "batch_000115": [],
+    "batch_000116": [],
+    "batch_000117": [],
+    "batch_000118": [],
+    "batch_000119": [],
+    "batch_000120": [],
+    "batch_000121": [],
+    "batch_000122": [],
+    "batch_000123": [],
+    "batch_000124": [],
+    "batch_000125": [],
+    "batch_000126": [],
+    "batch_000127": [],
+    "batch_000128": [],
+    "batch_000129": [],
+    "batch_000130": [],
+    "batch_000131": [],
+    "batch_000132": [],
+    "batch_000133": [],
+    "batch_000134": [],
+    "batch_000135": [],
+    "batch_000136": [],
+    "batch_000137": [],
+    "batch_000138": [],
+    "batch_000139": [],
+    "batch_000140": [],
+    "batch_000141": [],
+    "batch_000142": [],
+    "batch_000143": [],
+    "batch_000144": [],
+    "batch_000145": [],
+    "batch_000146": [],
+    "batch_000147": [],
+    "batch_000148": [],
+    "batch_000149": [],
+    "batch_000150": [],
+    "batch_000151": [
+      "evil_twin"
+    ],
+    "batch_000152": [
+      "evil_twin"
+    ],
+    "batch_000153": [
+      "evil_twin"
+    ],
+    "batch_000154": [
+      "evil_twin"
+    ],
+    "batch_000155": [
+      "evil_twin"
+    ],
+    "batch_000156": [
+      "evil_twin"
+    ],
+    "batch_000157": [
+      "evil_twin"
+    ],
+    "batch_000158": [
+      "evil_twin"
+    ],
+    "batch_000159": [
+      "evil_twin"
+    ],
+    "batch_000160": [
+      "evil_twin"
+    ],
+    "batch_000161": [
+      "evil_twin"
+    ],
+    "batch_000162": [
+      "evil_twin"
+    ],
+    "batch_000163": [
+      "evil_twin"
+    ],
+    "batch_000164": [
+      "evil_twin"
+    ],
+    "batch_000165": [
+      "evil_twin"
+    ],
+    "batch_000166": [
+      "evil_twin"
+    ],
+    "batch_000167": [
+      "evil_twin"
+    ],
+    "batch_000168": [
+      "evil_twin"
+    ],
+    "batch_000169": [
+      "evil_twin"
+    ],
+    "batch_000170": [
+      "evil_twin"
+    ],
+    "batch_000171": [
+      "evil_twin"
+    ],
+    "batch_000172": [
+      "evil_twin"
+    ],
+    "batch_000173": [
+      "evil_twin"
+    ],
+    "batch_000174": [
+      "evil_twin"
+    ],
+    "batch_000175": [
+      "evil_twin"
+    ],
+    "batch_000176": [
+      "evil_twin"
+    ],
+    "batch_000177": [
+      "evil_twin"
+    ],
+    "batch_000178": [
+      "evil_twin"
+    ],
+    "batch_000179": [
+      "evil_twin"
+    ],
+    "batch_000180": [
+      "evil_twin"
+    ],
+    "batch_000181": [
+      "evil_twin"
+    ],
+    "batch_000182": [
+      "evil_twin"
+    ],
+    "batch_000183": [
+      "evil_twin"
+    ],
+    "batch_000184": [
+      "evil_twin"
+    ],
+    "batch_000185": [
+      "evil_twin"
+    ],
+    "batch_000186": [
+      "evil_twin"
+    ],
+    "batch_000187": [
+      "evil_twin"
+    ],
+    "batch_000188": [
+      "evil_twin"
+    ],
+    "batch_000189": [
+      "evil_twin"
+    ],
+    "batch_000190": [
+      "evil_twin"
+    ],
+    "batch_000191": [
+      "evil_twin"
+    ],
+    "batch_000192": [
+      "evil_twin"
+    ],
+    "batch_000193": [
+      "evil_twin"
+    ],
+    "batch_000194": [
+      "evil_twin"
+    ],
+    "batch_000195": [
+      "evil_twin"
+    ],
+    "batch_000196": [
+      "evil_twin"
+    ],
+    "batch_000197": [
+      "evil_twin"
+    ],
+    "batch_000198": [
+      "evil_twin"
+    ],
+    "batch_000199": [
+      "evil_twin"
+    ],
+    "batch_000200": [
+      "evil_twin"
+    ],
+    "batch_000201": [
+      "evil_twin"
+    ],
+    "batch_000202": [
+      "evil_twin"
+    ],
+    "batch_000203": [
+      "evil_twin"
+    ],
+    "batch_000204": [
+      "evil_twin"
+    ],
+    "batch_000205": [
+      "evil_twin"
+    ],
+    "batch_000206": [
+      "evil_twin"
+    ],
+    "batch_000207": [
+      "evil_twin"
+    ],
+    "batch_000208": [
+      "evil_twin"
+    ],
+    "batch_000209": [
+      "evil_twin"
+    ],
+    "batch_000210": [
+      "evil_twin"
+    ],
+    "batch_000211": [
+      "evil_twin"
+    ],
+    "batch_000212": [
+      "evil_twin"
+    ],
+    "batch_000213": [
+      "evil_twin"
+    ],
+    "batch_000214": [
+      "evil_twin"
+    ],
+    "batch_000215": [
+      "evil_twin"
+    ],
+    "batch_000216": [
+      "evil_twin"
+    ],
+    "batch_000217": [
+      "evil_twin"
+    ],
+    "batch_000218": [
+      "evil_twin"
+    ],
+    "batch_000219": [
+      "evil_twin"
+    ],
+    "batch_000220": [
+      "evil_twin"
+    ],
+    "batch_000221": [],
+    "batch_000222": [],
+    "batch_000223": [],
+    "batch_000224": [],
+    "batch_000225": [],
+    "batch_000226": [],
+    "batch_000227": [],
+    "batch_000228": [],
+    "batch_000229": [],
+    "batch_000230": [],
+    "batch_000231": [],
+    "batch_000232": [],
+    "batch_000233": [],
+    "batch_000234": [],
+    "batch_000235": [],
+    "batch_000236": [],
+    "batch_000237": [],
+    "batch_000238": [],
+    "batch_000239": [],
+    "batch_000240": [],
+    "batch_000241": [],
+    "batch_000242": [],
+    "batch_000243": [],
+    "batch_000244": [],
+    "batch_000245": [],
+    "batch_000246": [],
+    "batch_000247": [],
+    "batch_000248": [],
+    "batch_000249": [],
+    "batch_000250": [],
+    "batch_000251": [
+      "deauthentication_flood"
+    ],
+    "batch_000252": [
+      "deauthentication_flood"
+    ],
+    "batch_000253": [
+      "deauthentication_flood"
+    ],
+    "batch_000254": [
+      "deauthentication_flood"
+    ],
+    "batch_000255": [
+      "deauthentication_flood"
+    ],
+    "batch_000256": [
+      "deauthentication_flood"
+    ],
+    "batch_000257": [
+      "deauthentication_flood"
+    ],
+    "batch_000258": [
+      "deauthentication_flood"
+    ],
+    "batch_000259": [
+      "deauthentication_flood"
+    ],
+    "batch_000260": [
+      "deauthentication_flood"
+    ],
+    "batch_000261": [
+      "deauthentication_flood"
+    ],
+    "batch_000262": [
+      "deauthentication_flood"
+    ],
+    "batch_000263": [
+      "deauthentication_flood"
+    ],
+    "batch_000264": [
+      "deauthentication_flood"
+    ],
+    "batch_000265": [
+      "deauthentication_flood"
+    ],
+    "batch_000266": [
+      "deauthentication_flood"
+    ],
+    "batch_000267": [
+      "deauthentication_flood"
+    ],
+    "batch_000268": [
+      "deauthentication_flood"
+    ],
+    "batch_000269": [
+      "deauthentication_flood"
+    ],
+    "batch_000270": [
+      "deauthentication_flood"
+    ],
+    "batch_000271": [],
+    "batch_000272": [],
+    "batch_000273": [],
+    "batch_000274": [],
+    "batch_000275": [],
+    "batch_000276": [],
+    "batch_000277": [],
+    "batch_000278": [],
+    "batch_000279": [],
+    "batch_000280": [],
+    "batch_000281": [],
+    "batch_000282": [],
+    "batch_000283": [],
+    "batch_000284": [],
+    "batch_000285": [],
+    "batch_000286": [],
+    "batch_000287": [],
+    "batch_000288": [],
+    "batch_000289": [],
+    "batch_000290": [],
+    "batch_000291": [],
+    "batch_000292": [],
+    "batch_000293": [],
+    "batch_000294": [],
+    "batch_000295": [],
+    "batch_000296": [],
+    "batch_000297": [],
+    "batch_000298": [],
+    "batch_000299": [],
+    "batch_000300": []
+  }
+}

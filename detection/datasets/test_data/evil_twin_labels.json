@@ -1,0 +1,262 @@
+{
+  "scenario": "evil_twin",
+  "seed": 7,
+  "sensor_id": "ESP32_01",
+  "num_batches": 120,
+  "attacks": [
+    {
+      "attack_type": "evil_twin",
+      "start_second": 40,
+      "end_second": 100,
+      "start_batch": "batch_000041",
+      "end_batch": "batch_000100",
+      "ssid": "Cafe_WiFi",
+      "suspect_bssid": "AA:BB:CC:DD:EE:99",
+      "known_bssids": [
+        "AA:BB:CC:DD:EE:FF"
+      ]
+    }
+  ],
+  "batch_labels": {
+    "batch_000001": [],
+    "batch_000002": [],
+    "batch_000003": [],
+    "batch_000004": [],
+    "batch_000005": [],
+    "batch_000006": [],
+    "batch_000007": [],
+    "batch_000008": [],
+    "batch_000009": [],
+    "batch_000010": [],
+    "batch_000011": [],
+    "batch_000012": [],
+    "batch_000013": [],
+    "batch_000014": [],
+    "batch_000015": [],
+    "batch_000016": [],
+    "batch_000017": [],
+    "batch_000018": [],
+    "batch_000019": [],
+    "batch_000020": [],
+    "batch_000021": [],
+    "batch_000022": [],
+    "batch_000023": [],
+    "batch_000024": [],
+    "batch_000025": [],
+    "batch_000026": [],
+    "batch_000027": [],
+    "batch_000028": [],
+    "batch_000029": [],
+    "batch_000030": [],
+    "batch_000031": [],
+    "batch_000032": [],
+    "batch_000033": [],
+    "batch_000034": [],
+    "batch_000035": [],
+    "batch_000036": [],
+    "batch_000037": [],
+    "batch_000038": [],
+    "batch_000039": [],
+    "batch_000040": [],
+    "batch_000041": [
+      "evil_twin"
+    ],
+    "batch_000042": [
+      "evil_twin"
+    ],
+    "batch_000043": [
+      "evil_twin"
+    ],
+    "batch_000044": [
+      "evil_twin"
+    ],
+    "batch_000045": [
+      "evil_twin"
+    ],
+    "batch_000046": [
+      "evil_twin"
+    ],
+    "batch_000047": [
+      "evil_twin"
+    ],
+    "batch_000048": [
+      "evil_twin"
+    ],
+    "batch_000049": [
+      "evil_twin"
+    ],
+    "batch_000050": [
+      "evil_twin"
+    ],
+    "batch_000051": [
+      "evil_twin"
+    ],
+    "batch_000052": [
+      "evil_twin"
+    ],
+    "batch_000053": [
+      "evil_twin"
+    ],
+    "batch_000054": [
+      "evil_twin"
+    ],
+    "batch_000055": [
+      "evil_twin"
+    ],
+    "batch_000056": [
+      "evil_twin"
+    ],
+    "batch_000057": [
+      "evil_twin"
+    ],
+    "batch_000058": [
+      "evil_twin"
+    ],
+    "batch_000059": [
+      "evil_twin"
+    ],
+    "batch_000060": [
+      "evil_twin"
+    ],
+    "batch_000061": [
+      "evil_twin"
+    ],
+    "batch_000062": [
+      "evil_twin"
+    ],
+    "batch_000063": [
+      "evil_twin"
+    ],
+    "batch_000064": [
+      "evil_twin"
+    ],
+    "batch_000065": [
+      "evil_twin"
+    ],
+    "batch_000066": [
+      "evil_twin"
+    ],
+    "batch_000067": [
+      "evil_twin"
+    ],
+    "batch_000068": [
+      "evil_twin"
+    ],
+    "batch_000069": [
+      "evil_twin"
+    ],
+    "batch_000070": [
+      "evil_twin"
+    ],
+    "batch_000071": [
+      "evil_twin"
+    ],
+    "batch_000072": [
+      "evil_twin"
+    ],
+    "batch_000073": [
+      "evil_twin"
+    ],
+    "batch_000074": [
+      "evil_twin"
+    ],
+    "batch_000075": [
+      "evil_twin"
+    ],
+    "batch_000076": [
+      "evil_twin"
+    ],
+    "batch_000077": [
+      "evil_twin"
+    ],
+    "batch_000078": [
+      "evil_twin"
+    ],
+    "batch_000079": [
+      "evil_twin"
+    ],
+    "batch_000080": [
+      "evil_twin"
+    ],
+    "batch_000081": [
+      "evil_twin"
+    ],
+    "batch_000082": [
+      "evil_twin"
+    ],
+    "batch_000083": [
+      "evil_twin"
+    ],
+    "batch_000084": [
+      "evil_twin"
+    ],
+    "batch_000085": [
+      "evil_twin"
+    ],
+    "batch_000086": [
+      "evil_twin"
+    ],
+    "batch_000087": [
+      "evil_twin"
+    ],
+    "batch_000088": [
+      "evil_twin"
+    ],
+    "batch_000089": [
+      "evil_twin"
+    ],
+    "batch_000090": [
+      "evil_twin"
+    ],
+    "batch_000091": [
+      "evil_twin"
+    ],
+    "batch_000092": [
+      "evil_twin"
+    ],
+    "batch_000093": [
+      "evil_twin"
+    ],
+    "batch_000094": [
+      "evil_twin"
+    ],
+    "batch_000095": [
+      "evil_twin"
+    ],
+    "batch_000096": [
+      "evil_twin"
+    ],
+    "batch_000097": [
+      "evil_twin"
+    ],
+    "batch_000098": [
+      "evil_twin"
+    ],
+    "batch_000099": [
+      "evil_twin"
+    ],
+    "batch_000100": [
+      "evil_twin"
+    ],
+    "batch_000101": [],
+    "batch_000102": [],
+    "batch_000103": [],
+    "batch_000104": [],
+    "batch_000105": [],
+    "batch_000106": [],
+    "batch_000107": [],
+    "batch_000108": [],
+    "batch_000109": [],
+    "batch_000110": [],
+    "batch_000111": [],
+    "batch_000112": [],
+    "batch_000113": [],
+    "batch_000114": [],
+    "batch_000115": [],
+    "batch_000116": [],
+    "batch_000117": [],
+    "batch_000118": [],
+    "batch_000119": [],
+    "batch_000120": []
+  }
+}
