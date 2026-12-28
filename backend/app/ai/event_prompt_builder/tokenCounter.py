@@ -9,11 +9,13 @@ from __future__ import annotations
 from huggingface_hub import hf_hub_download
 from tokenizers import Tokenizer
 
+from app.ai.event_prompt_builder.config import TOKENIZER_FILENAME, TOKENIZER_REPO_ID
+
 class tokenCounter:
 
     def __init__(self):
         # Download and cache the ~3 MB tokenizer file
-        __tokenizer_path = hf_hub_download(repo_id="Qwen/Qwen3-0.6B", filename="tokenizer.json")
+        __tokenizer_path = hf_hub_download(repo_id=TOKENIZER_REPO_ID, filename=TOKENIZER_FILENAME)
         self.__tokenizer = Tokenizer.from_file(__tokenizer_path)
 
     def count(self, jsonText: str) -> int:

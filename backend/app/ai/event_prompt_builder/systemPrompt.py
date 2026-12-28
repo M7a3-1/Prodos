@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-PROMPTS_FILE = Path(__file__).resolve().parent / "system_prompts" / "prompts.json"
+from app.ai.event_prompt_builder.config import DEFAULT_PROMPT_LANGUAGE, PROMPTS_FILENAME
+
+PROMPTS_FILE = Path(__file__).resolve().parent / "system_prompts" / PROMPTS_FILENAME
 
 def _fetchPrompts(jsonPath: Path) -> dict[str, dict[str, str]]:
     with open(jsonPath, "r", encoding="utf-8") as file:
@@ -13,7 +15,7 @@ def _fetchPrompts(jsonPath: Path) -> dict[str, dict[str, str]]:
 
     return prompts
 
-def pickPrompt(version: str | None, lang: str ="en", jsonPath: Path = PROMPTS_FILE) -> str:
+def pickPrompt(version: str | None, lang: str = DEFAULT_PROMPT_LANGUAGE, jsonPath: Path = PROMPTS_FILE) -> str:
     """
     Pick a system prompt from a json file containing system prompts categorized by language and prompt-versions.
     If a value is missing like lang or version it returns the closest default version,
